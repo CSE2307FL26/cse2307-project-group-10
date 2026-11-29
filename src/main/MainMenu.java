@@ -36,12 +36,24 @@ public class MainMenu {
     }
 
     public int getUserSelection(int max) {
-        int selection = -1;
-        while (selection < 1 || selection > max) {
+        while (true) {
             System.out.print("Please make a selection: ");
-            selection = keyboardInput.nextInt();
+            try {
+                return Bank.parseSelection(keyboardInput.nextLine(), max);
+            } catch (IllegalArgumentException e) {
+                System.out.println("Please enter a number from 1 to " + max + ".");
+            }
         }
-        return selection;
+    }
+
+    public double getUserAmount() {
+        while (true) {
+            try {
+                return Bank.parseAmount(keyboardInput.nextLine());
+            } catch (IllegalArgumentException e) {
+                System.out.print("Please enter a valid number: ");
+            }
+        }
     }
 
     private int selectRole() {
@@ -94,7 +106,7 @@ public class MainMenu {
 
     public void performDeposit() {
         System.out.print("How much would you like to deposit: ");
-        double depositAmount = keyboardInput.nextDouble();
+        double depositAmount = getUserAmount();
 
         try {
             userAccount.deposit(depositAmount);
@@ -120,7 +132,8 @@ public class MainMenu {
         printAccounts();
         int to = getUserSelection(bank.getAccountCount());
         System.out.println("How much would you like to transfer?");
-        double amount = keyboardInput.nextDouble();
+        double amount = getUserAmount();
+
         try {
             BankAccount source = bank.getAccount(from - 1);
             BankAccount destination = bank.getAccount(to - 1);
@@ -190,7 +203,7 @@ public class MainMenu {
         }
 
         System.out.print("How much would you like to withdraw: ");
-        double withdrawAmount = keyboardInput.nextDouble();
+        double withdrawAmount = getUserAmount();
 
         if (withdrawAmount <= 0 || withdrawAmount > userAccount.getBalance()) {
             System.out.println(
@@ -202,7 +215,7 @@ public class MainMenu {
 
     public void performCollectFee() {
         System.out.print("Enter the fee amount to collect: ");
-        double feeAmount = keyboardInput.nextDouble();
+        double feeAmount = getUserAmount();
 
         try {
             bank.collectFee(userAccount, feeAmount);
@@ -212,11 +225,15 @@ public class MainMenu {
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid fee amount. No fee was collected.");
         }
+        catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". No fee was collected.");
+
+        }
     }
 
     public void performApplyInterest() {
         System.out.print("Enter the interest rate as a percent (e.g. 5 for 5%): ");
-        double ratePercent = keyboardInput.nextDouble();
+        double ratePercent = getUserAmount();
 
         try {
             bank.applyInterest(userAccount, ratePercent / 100);
@@ -226,7 +243,7 @@ public class MainMenu {
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid interest rate. No interest was added.");
         } catch (IllegalStateException e) {
-            System.out.println("Account balance is negative. No interest was added.");
+            System.out.println(e.getMessage() + ". No interest was added.");
         }
     }
 
@@ -246,8 +263,8 @@ public class MainMenu {
             int role = selectRole();
 
         while(role == 2){
-            adminMenu.displayOptions();
-            int choice = getUserSelection(4);
+            adminMenu.displayOptions(userAccount.getAccountName());
+            int choice = getUserSelection(5);
 
             if(choice == 1){
                 performCollectFee();
@@ -259,6 +276,9 @@ public class MainMenu {
                 displayAdminActivityLog();
             }
             else if(choice == 4){
+                switchAccount();
+            }
+            else if(choice == 5){
                 role = selectRole();
             }
             else{
