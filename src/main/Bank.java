@@ -21,6 +21,33 @@ public class Bank {
         return accounts.size();
     }
 
+    public double previewTotalInterest(double rate){
+        if(!Double.isFinite(rate) || rate <= 0){
+            throw new IllegalArgumentException("Invalid interest rate");
+        }
+        double totalInterest = 0;
+
+        for(BankAccount account : accounts){
+            double balance = account.getBalance();
+            if(!account.isClosed() && balance > 0){
+                totalInterest += account.calculateInterest(rate);
+            }
+        }
+        return totalInterest;
+    }
+
+    public void applyBatchInterest(double rate){
+        if(!Double.isFinite(rate) || rate <= 0){
+            throw new IllegalArgumentException("Invalid interest rate");
+        }
+
+        for(BankAccount account : accounts){
+            if(!account.isClosed() && account.getBalance() > 0){
+                account.applyInterest(rate);
+            }
+        }
+    }
+
     //Converts typed text into a number, else throws
     public static double parseAmount(String text) {
         try {
