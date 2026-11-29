@@ -95,7 +95,7 @@ public class MainMenu {
                 accountMenu.performRename(bank);
                 break;
             case 10:
-                accountMenu.performListAccounts(accountManager);
+                accountMenu.performListAccounts(bank);
                 break;
         }
     }
