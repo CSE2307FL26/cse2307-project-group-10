@@ -5,8 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 10;
-    private static final int MAX_SELECTION = 10;
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
 
     private BankAccount userAccount;
     private Bank bank;
@@ -32,7 +32,8 @@ public class MainMenu {
         System.out.println("7. Transfer money");
         System.out.println("8. Close account");
         System.out.println("9. Rename account");
-        System.out.println("10. Back to role selection");
+        System.out.println("10. List all bank accounts");
+        System.out.println("11. Back to role selection");
     }
 
     public int getUserSelection(int max) {
@@ -92,6 +93,9 @@ public class MainMenu {
                 break;
             case 9:
                 accountMenu.performRename(bank);
+                break;
+            case 10:
+                accountMenu.performListAccounts(bank);
                 break;
         }
     }
