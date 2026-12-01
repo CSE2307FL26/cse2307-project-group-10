@@ -1,4 +1,5 @@
 package main;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.math.BigDecimal;
@@ -18,8 +19,9 @@ public class BankAccount {
     }
 
     public String getAccountName() {
-    return accountName;
-}
+        return accountName;
+    }
+
     public void setAccountName(String name) {
         if (name == null || name.trim().isEmpty()) {
             throw new IllegalArgumentException("Invalid account name");
@@ -32,25 +34,41 @@ public class BankAccount {
             throw new IllegalStateException("Account is closed");
         }
         if (amount > 0) {
-            this.balance += amount;
+            this.balance = BigDecimal.valueOf(this.balance)
+                    .add(BigDecimal.valueOf(amount))
+                    .doubleValue();
             transactionHistory.add("Deposit: +" + amount + ", Balance: " + balance);
         } else {
             throw new IllegalArgumentException();
         }
     }
 
-     //withdraw based on amount taken in parameter, additional check to ensure balance is valid
+    // withdraw based on amount taken in parameter, additional check to ensure
+    // balance is valid
     public void withdraw(double amount) {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
         if (amount > 0 && amount <= this.balance) {
-            this.balance -= amount;
+            this.balance = BigDecimal.valueOf(this.balance)
+                    .subtract(BigDecimal.valueOf(amount))
+                    .doubleValue();
+            transactionHistory.add("Withdrawal: -" + amount + ", Balance: " + balance);
         } else {
             throw new IllegalArgumentException();
         }
     }
 
     public void transferTo(BankAccount other, double amount) {
-        if (other == null || other == this || amount <= 0
-                || !Double.isFinite(amount) || amount > balance) {
+        if (other == null || other == this) {
+            throw new IllegalArgumentException("Invalid transfer");
+        }
+
+        if (this.closed || other.isClosed()) {
+            throw new IllegalArgumentException("Both accounts must be open to transfer money.");
+        }
+
+        if (!Double.isFinite(amount) || amount <= 0 || amount > balance) {
             throw new IllegalArgumentException("Invalid transfer");
         }
 
@@ -81,7 +99,7 @@ public class BankAccount {
     }
 
     public void collectFee(double amount) {
-        if(closed){
+        if (closed) {
             throw new IllegalStateException("Account is closed");
         }
         if (amount <= 0) {
@@ -90,13 +108,13 @@ public class BankAccount {
         this.balance -= amount;
     }
 
-    public double calculateInterest(double rate){
+    public double calculateInterest(double rate) {
         BigDecimal interest = BigDecimal.valueOf(balance).multiply(BigDecimal.valueOf(rate));
         return interest.setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     public void applyInterest(double rate) {
-        if(closed){
+        if (closed) {
             throw new IllegalStateException("Account is closed");
         }
         if (rate <= 0) {
