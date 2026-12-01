@@ -96,6 +96,8 @@ public class BankTest {
         manager.applyBatchInterest(rate);
         assertEquals(10.58, account1.getBalance(), 0.0001);
         assertEquals(10.58, account2.getBalance(), 0.0001);
+    }
+    
     public void testAdminLogOrder(){
         BankAccount account = manager.createAccount();
         account.deposit(105);
