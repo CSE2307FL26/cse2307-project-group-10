@@ -110,7 +110,7 @@ public class MainMenu {
     private void printAccounts() {
         for (int i = 0; i < bank.getAccountCount(); i++) {
             BankAccount account = bank.getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
+            String status = account.isClosed() ? " (closed)" :  account.isFrozen() ? " (frozen)" : "";
             System.out.println((i + 1) + ". " + account.getAccountName() + status);
         }
     }
@@ -154,6 +154,8 @@ public class MainMenu {
                     destination.getAccountName());
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". No money was transferred.");
         }
     }
 
@@ -226,7 +228,29 @@ public class MainMenu {
             System.out.println(
                     "You don't have the available funds to make a withdrawal.");
         } else {
-            userAccount.withdraw(withdrawAmount);
+            try {
+                userAccount.withdraw(withdrawAmount);
+            } catch (IllegalStateException e) {
+                System.out.println(e.getMessage() + ". No money was withdrawn.");
+            }
+        }
+    }
+
+    public void performFreeze() {
+        try {
+            bank.freezeAccount(userAccount);
+            System.out.println(userAccount.getAccountName() + " is now frozen.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Account was not frozen.");
+        }
+    }
+
+    public void performUnfreeze() {
+        try {
+            bank.unfreezeAccount(userAccount);
+            System.out.println(userAccount.getAccountName() + " is now unfrozen.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
         }
     }
 
@@ -236,9 +260,7 @@ public class MainMenu {
 
         try {
             bank.collectFee(userAccount, feeAmount);
-            System.out.printf(
-                    "Fee collected. New balance: $%.2f%n",
-                    userAccount.getBalance());
+            System.out.printf("Fee collected. New balance: $%.2f%n", userAccount.getBalance());
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid fee amount. No fee was collected.");
         } catch (IllegalStateException e) {
@@ -349,29 +371,41 @@ public class MainMenu {
         while (true) {
             int role = selectRole();
 
-            while (role == 2) {
-                adminMenu.displayOptions(userAccount.getAccountName());
-                int choice = getUserSelection(6);
+            while(role == 2){
+                String frozenLabel = userAccount.isFrozen() ? " (frozen)" : "";
+                adminMenu.displayOptions(userAccount.getAccountName() + frozenLabel);
+                int choice = getUserSelection(8);
 
-                if (choice == 1) {
+                if(choice == 1){
                     performCollectFee();
-                } else if (choice == 2) {
+                }
+                else if(choice == 2){
                     performApplyInterest();
-                } else if (choice == 3) {
+                }
+                else if(choice == 3){
                     displayAdminActivityLog();
-                } else if (choice == 4) {
+                }
+                else if(choice == 4){
+                    performFreeze();
+                }
+                else if(choice == 5){
+                    performUnfreeze();
+                }
+                else if(choice == 6){
                     switchAccount();
-                } else if (choice == 5) {
+                }
+                else if (choice == 7) {
                     performBatchInterest();
-                } else if (choice == 6) {
+                } 
+                else if (choice == 8) {
                     role = selectRole();
-                } else {
+                }else {
                     System.out.println("Invalid selection");
                 }
             }
 
             if (role == 3) {
-                return;
+                    return;
             }
 
             int selection = -1;

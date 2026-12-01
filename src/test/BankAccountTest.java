@@ -371,6 +371,62 @@ public class BankAccountTest {
     }
 
     @Test
+    public void testNewAccountIsNotFrozen() {
+        BankAccount account = new BankAccount();
+        assertEquals(false, account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAccount() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        assertEquals(true, account.isFrozen());
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testUnfreezeAccount() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+        account.unfreeze();
+        assertEquals(false, account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAlreadyFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+        assertThrows(IllegalStateException.class, () -> account.freeze());
+        assertEquals(true, account.isFrozen());
+    }
+
+    @Test
+    public void testUnfreezeAccountThatIsNotFrozen() {
+        BankAccount account = new BankAccount();
+        assertThrows(IllegalStateException.class, () -> account.unfreeze());
+        assertEquals(false, account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeClosedAccount() {
+        BankAccount account = new BankAccount();
+        account.close();
+        assertThrows(IllegalStateException.class, () -> account.freeze());
+        assertEquals(false, account.isFrozen());
+    }
+
+    @Test
+    public void testDepositToFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        assertThrows(IllegalStateException.class, () -> account.deposit(50));
+        assertEquals(100, account.getBalance(), 0.01);
+        assertEquals(1, account.getTransactionHistory().size());
+    }
+  
+    @Test
     public void testProjectBalanceOneMonth() {
         BankAccount account = new BankAccount();
         account.deposit(100);
@@ -428,6 +484,86 @@ public class BankAccountTest {
         assertEquals(1, account.getTransactionHistory().size());
     }
 
+    @Test
+    public void testWithdrawFromFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        assertThrows(IllegalStateException.class, () -> account.withdraw(40));
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testTransferFromFrozenAccount() {
+        BankAccount source = new BankAccount();
+        BankAccount destination = new BankAccount();
+        source.deposit(100);
+        source.freeze();
+        assertThrows(IllegalStateException.class, () -> source.transferTo(destination, 40));
+        assertEquals(100, source.getBalance(), 0.01);
+        assertEquals(0, destination.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testTransferToFrozenAccount() {
+        BankAccount source = new BankAccount();
+        BankAccount destination = new BankAccount();
+        source.deposit(100);
+        destination.freeze();
+        assertThrows(IllegalStateException.class, () -> source.transferTo(destination, 40));
+        assertEquals(100, source.getBalance(), 0.01);
+        assertEquals(0, destination.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCloseFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.freeze();
+        assertThrows(IllegalStateException.class, () -> account.close());
+        assertEquals(false, account.isClosed());
+    }
+
+    @Test
+    public void testUnfreezeRestoresTransactions() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        account.unfreeze();
+        account.deposit(50);
+        account.withdraw(30);
+        assertEquals(120, account.getBalance(), 0.01);
+    }
+
+    //Admin should still apply to a frozen account
+    @Test
+    public void testCollectFeeFromFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        account.collectFee(10);
+        assertEquals(90, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testApplyInterestToFrozenAccount() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        account.freeze();
+        account.applyInterest(0.05);
+        assertEquals(105, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testFreezeOnlyAffectsOneAccount() {
+        BankAccount account1 = new BankAccount();
+        BankAccount account2 = new BankAccount();
+        account1.freeze();
+        account2.deposit(50);
+        assertEquals(true, account1.isFrozen());
+        assertEquals(false, account2.isFrozen());
+        assertEquals(50, account2.getBalance(), 0.01);
+    }
+  
     @Test
     public void testProjectBalanceNegativeMonths() {
         BankAccount account = new BankAccount();

@@ -9,12 +9,14 @@ public class BankAccount {
 
     private double balance;
     private boolean closed;
+    private boolean frozen;
     private String accountName;
     private final List<String> transactionHistory = new ArrayList<>();
 
     public BankAccount() {
         this.balance = 0;
         this.closed = false;
+        this.frozen = false;
         this.accountName = "Unnamed Account";
     }
 
@@ -33,6 +35,9 @@ public class BankAccount {
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
+        if (frozen) {
+            throw new IllegalStateException("Account is frozen");
+        }
         if (amount > 0) {
             this.balance = BigDecimal.valueOf(this.balance)
                     .add(BigDecimal.valueOf(amount))
@@ -46,6 +51,8 @@ public class BankAccount {
     // withdraw based on amount taken in parameter, additional check to ensure
     // balance is valid
     public void withdraw(double amount) {
+        if (frozen) {
+            throw new IllegalStateException("Account is frozen");
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
@@ -72,6 +79,10 @@ public class BankAccount {
             throw new IllegalArgumentException("Invalid transfer");
         }
 
+        if(this.frozen || other.frozen){
+            throw new IllegalStateException("One of the accounts is frozen");
+        }
+
         balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
         other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
         transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
@@ -82,6 +93,9 @@ public class BankAccount {
         if (closed) {
             throw new IllegalStateException("Account already closed");
         }
+        if (frozen) {
+            throw new IllegalStateException("Account is frozen");
+        }
         if (balance != 0) {
             throw new IllegalStateException("Account still has money");
         }
@@ -90,6 +104,27 @@ public class BankAccount {
 
     public boolean isClosed() {
         return closed;
+    }
+
+    public void freeze() {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
+        if (frozen) {
+            throw new IllegalStateException("Account is already frozen");
+        }
+        frozen = true;
+    }
+
+    public void unfreeze() {
+        if (!frozen) {
+            throw new IllegalStateException("Account is not frozen");
+        }
+        frozen = false;
+    }
+
+    public boolean isFrozen() {
+        return frozen;
     }
 
     public double getBalance() {
