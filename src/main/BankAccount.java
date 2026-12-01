@@ -107,7 +107,7 @@ public class BankAccount {
         if (amount <= 0) {
             throw new IllegalArgumentException();
         }
-        this.balance -= amount;
+        this.balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
     }
 
     public double calculateInterest(double rate) {

@@ -3,6 +3,8 @@ package test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
 import static org.junit.Assert.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -360,5 +362,20 @@ public class BankTest {
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
         }
+    }
+     @Test
+    public void testSummaryShowsClosedAccount() {
+        Bank bank = new Bank();
+        bank.createAccount().close();
+        bank.createAccount();
+        assertTrue(bank.getAccountSummaries().get(0).contains("(closed)"));
+        assertFalse(bank.getAccountSummaries().get(1).contains("(closed)"));
+    }
+    @Test
+    public void testFeeWithDecimalsIsExact() {
+        BankAccount account = new BankAccount();
+        account.deposit(0.30);
+        account.collectFee(0.10);
+        assertEquals(0.20, account.getBalance(), 0.0);
     }
 }
