@@ -53,6 +53,7 @@ public class BankAccount {
     public void withdraw(double amount) {
         if (frozen) {
             throw new IllegalStateException("Account is frozen");
+        }
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
