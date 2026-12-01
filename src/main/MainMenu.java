@@ -2,6 +2,7 @@ package main;
 
 import java.util.List;
 import java.util.Scanner;
+import java.math.BigDecimal;
 
 public class MainMenu {
 
@@ -164,15 +165,16 @@ public class MainMenu {
         }
         System.out.printf("Total balance: $%.2f%n", bank.getTotalBalance());
     }
-    public void displayAdminActivityLog(){
+
+    public void displayAdminActivityLog() {
         List<String> entries = bank.getAdminActivityLog();
 
-        if(entries.isEmpty()){
+        if (entries.isEmpty()) {
             System.out.println("No admin actions yet.");
             return;
         }
 
-        for (String entry: entries){
+        for (String entry : entries) {
             System.out.println(entry);
         }
     }
@@ -207,6 +209,10 @@ public class MainMenu {
     }
 
     public void performWithdrawal() {
+        if (userAccount.isClosed()) {
+            System.out.println("Account is closed");
+            return;
+        }
         if (userAccount.getBalance() <= 0) {
             System.out.println(
                     "You don't have the available funds to make a withdrawal.");
@@ -235,10 +241,45 @@ public class MainMenu {
                     userAccount.getBalance());
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid fee amount. No fee was collected.");
-        }
-        catch (IllegalStateException e) {
+        } catch (IllegalStateException e) {
             System.out.println(e.getMessage() + ". No fee was collected.");
 
+        }
+    }
+
+    private void performBatchInterest() {
+        System.out.println("Enter the interest rate as a percent: ");
+        double rate = BigDecimal.valueOf(getUserAmount())
+                .movePointLeft(2)
+                .doubleValue();
+
+        try {
+            double total = bank.previewTotalInterest(rate);
+            if (total == 0) {
+                System.out.println("No interest to pay.");
+                return;
+            }
+            System.out.println("Interest by account:");
+            for (int i = 0; i < bank.getAccountCount(); i++) {
+                BankAccount account = bank.getAccount(i);
+                double balance = account.getBalance();
+                if (!account.isClosed() && balance > 0) {
+                    System.out.printf("%s: $%.2f%n", account.getAccountName(), account.calculateInterest(rate));
+                }
+            }
+            System.out.printf("Total interest to pay: $%.2f%n", total);
+            System.out.println("1. Confirm payment");
+            System.out.println("2. Cancel");
+
+            if (getUserSelection(2) == 2) {
+                System.out.println("Payment cancelled");
+                return;
+            }
+
+            bank.applyBatchInterest(rate);
+            System.out.println("Interest paid.");
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid interest rate. No interest was paid.");
         }
     }
 
@@ -305,45 +346,42 @@ public class MainMenu {
     public void run() {
         AdminMenu adminMenu = new AdminMenu();
 
-        while(true){
+        while (true) {
             int role = selectRole();
 
-        while(role == 2){
-            adminMenu.displayOptions(userAccount.getAccountName());
-            int choice = getUserSelection(5);
+            while (role == 2) {
+                adminMenu.displayOptions(userAccount.getAccountName());
+                int choice = getUserSelection(6);
 
-            if(choice == 1){
-                performCollectFee();
+                if (choice == 1) {
+                    performCollectFee();
+                } else if (choice == 2) {
+                    performApplyInterest();
+                } else if (choice == 3) {
+                    displayAdminActivityLog();
+                } else if (choice == 4) {
+                    switchAccount();
+                } else if (choice == 5) {
+                    performBatchInterest();
+                } else if (choice == 6) {
+                    role = selectRole();
+                } else {
+                    System.out.println("Invalid selection");
+                }
             }
-            else if(choice == 2){
-                performApplyInterest();
+
+            if (role == 3) {
+                return;
             }
-            else if(choice == 3){
-                displayAdminActivityLog();
-            }
-            else if(choice == 4){
-                switchAccount();
-            }
-            else if(choice == 5){
-                role = selectRole();
-            }
-            else{
-                System.out.println("Invalid selection");
+
+            int selection = -1;
+
+            while (selection != EXIT_SELECTION) {
+                displayOptions();
+                selection = getUserSelection(MAX_SELECTION);
+                processInput(selection);
             }
         }
-
-        if(role == 3){
-            return;
-        }
-
-        int selection = -1;
-
-        while (selection != EXIT_SELECTION) {
-            displayOptions();
-            selection = getUserSelection(MAX_SELECTION);
-            processInput(selection);
-        }
-    }
     }
 
     public static void main(String[] args) {
