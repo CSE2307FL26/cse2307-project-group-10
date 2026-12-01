@@ -113,13 +113,22 @@ public class Bank {
         return total;
     }
 
+    //Longest projection a user can ask for 
+    public static final int MAX_PROJECTION_MONTHS = 600;
+
+    //Converts typed text into a month count from 1 to MAX_PROJECTION_MONTHS, else throws
+    public static int parseMonths(String text) {
+        return parseSelection(text, MAX_PROJECTION_MONTHS);
+    }
+
     public ArrayList<String> getAccountSummaries() {
     ArrayList<String> summaries = new ArrayList<>();
 
     for (int i = 0; i < getAccountCount(); i++) {
         BankAccount account = getAccount(i);
+        String status = account.isClosed() ? " (closed)" : "";
 
-        String summary = "Account " + (i + 1)
+        String summary = "Account " + (i + 1) + status
                 + "\nName: " + account.getAccountName()
                 + "\nBalance: $" + String.format("%.2f",
                     account.getBalance());

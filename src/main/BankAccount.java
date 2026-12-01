@@ -83,8 +83,10 @@ public class BankAccount {
             throw new IllegalStateException("One of the accounts is frozen");
         }
 
-        balance = balance - amount;
-        other.balance = other.balance + amount;
+        balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+        other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
+        transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
+        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
 
     public void close() {
@@ -140,7 +142,7 @@ public class BankAccount {
         if (amount <= 0) {
             throw new IllegalArgumentException();
         }
-        this.balance -= amount;
+        this.balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
     }
 
     public double calculateInterest(double rate) {
@@ -160,5 +162,31 @@ public class BankAccount {
         }
 
         this.balance += calculateInterest(rate);
+    }
+
+    //Shows what the balance would be after compounding monthlyRate for the given months.
+    //Read-only: does not change the balance or transaction history.
+    public double projectBalance(double monthlyRate, int months) {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
+        if (monthlyRate < 0 || !Double.isFinite(monthlyRate) || months < 0) {
+            throw new IllegalArgumentException("Invalid projection");
+        }
+        if (balance < 0) {
+            throw new IllegalStateException("Account balance is negative");
+        }
+        return roundToCents(balance * Math.pow(1 + monthlyRate, months));
+    }
+
+    //Interest earned over the projection, computed from the rounded amounts so that it always equals projected balance minus current balance on screen.
+    public double projectInterest(double monthlyRate, int months) {
+        double projected = projectBalance(monthlyRate, months);
+        return roundToCents(projected - roundToCents(balance));
+    }
+
+    //Rounds to the nearest cent, half up (1.005 -> 1.01). BigDecimal.valueOf avoids floating-point error
+    private static double roundToCents(double amount) {
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

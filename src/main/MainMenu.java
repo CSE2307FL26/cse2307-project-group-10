@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 11;
-    private static final int MAX_SELECTION = 11;
+    private static final int EXIT_SELECTION = 12;
+    private static final int MAX_SELECTION = 12;
 
     private BankAccount userAccount;
     private Bank bank;
@@ -34,7 +34,8 @@ public class MainMenu {
         System.out.println("8. Close account");
         System.out.println("9. Rename account");
         System.out.println("10. List all bank accounts");
-        System.out.println("11. Back to role selection");
+        System.out.println("11. Project future balance");
+        System.out.println("12. Back to role selection");
     }
 
     public int getUserSelection(int max) {
@@ -98,6 +99,11 @@ public class MainMenu {
             case 10:
                 accountMenu.performListAccounts(bank);
                 break;
+            case 11:
+                performProjectBalance();
+                break;
+            case 12:
+                return;
         }
     }
 
@@ -304,7 +310,7 @@ public class MainMenu {
         double ratePercent = getUserAmount();
 
         try {
-            bank.applyInterest(userAccount, ratePercent / 100);
+            bank.applyInterest(userAccount, BigDecimal.valueOf(ratePercent).movePointLeft(2).doubleValue());
             System.out.printf(
                     "Interest added. New balance: $%.2f%n",
                     userAccount.getBalance());
@@ -321,6 +327,41 @@ public class MainMenu {
             System.out.println(userAccount.getAccountName() + " closed");
         } catch (IllegalStateException e) {
             System.out.println(e.getMessage());
+        }
+    }
+
+    public int getUserMonths() {
+        while (true) {
+            try {
+                return Bank.parseMonths(keyboardInput.nextLine());
+            } catch (IllegalArgumentException e) {
+                System.out.print("Please enter a valid number of months from 1 to "
+                        + Bank.MAX_PROJECTION_MONTHS + ": ");
+            }
+        }
+    }
+
+    public void performProjectBalance() {
+        System.out.print("Enter the monthly interest rate as a percent (e.g. 1 for 1%): ");
+        double ratePercent = getUserAmount();
+        if (ratePercent < 0) {
+            System.out.println("Invalid interest rate. No projection was made.");
+            return;
+        }
+        System.out.print("Enter the number of months to project: ");
+        int months = getUserMonths();
+
+        try {
+            double projected = userAccount.projectBalance(ratePercent / 100, months);
+            double interest = userAccount.projectInterest(ratePercent / 100, months);
+            System.out.println("Projection for " + userAccount.getAccountName() + ":");
+            System.out.printf("  Current balance:   $%.2f%n", userAccount.getBalance());
+            System.out.printf("  After %d month(s): $%.2f%n", months, projected);
+            System.out.printf("  Interest earned:   $%.2f%n", interest);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid interest rate. No projection was made.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". No projection was made.");
         }
     }
 
