@@ -299,4 +299,57 @@ public class BankTest {
             //do nothing, test passes
         }
     }
+
+    @Test
+    public void testParseMonthsWholeNumber() {
+        assertEquals(12, Bank.parseMonths("12"));
+    }
+
+    @Test
+    public void testParseMonthsWithSpaces() {
+        assertEquals(6, Bank.parseMonths("  6  "));
+    }
+
+    @Test
+    public void testParseMonthsEdges() {
+        assertEquals(1, Bank.parseMonths("1"));
+        assertEquals(Bank.MAX_PROJECTION_MONTHS,
+            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS)));
+    }
+
+    @Test
+    public void testParseMonthsZeroIsRejected() {
+        try {
+            Bank.parseMonths("0");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+    }
+
+    @Test
+    public void testParseMonthsTooManyIsRejected() {
+        try {
+            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS + 1));
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+    }
+
+    @Test
+    public void testParseMonthsLettersAndDecimalsAreRejected() {
+        try {
+            Bank.parseMonths("abc");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+        try {
+            Bank.parseMonths("2.5");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+    }
 }
