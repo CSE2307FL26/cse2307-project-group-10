@@ -156,6 +156,7 @@ public class MainMenu {
             System.out.printf("%d. %s: $%.2f%n",
                     i + 1, account.getAccountName(), account.getBalance());
         }
+        System.out.printf("Total balance: $%.2f%n", bank.getTotalBalance());
     }
     public void displayAdminActivityLog(){
         List<String> entries = bank.getAdminActivityLog();
