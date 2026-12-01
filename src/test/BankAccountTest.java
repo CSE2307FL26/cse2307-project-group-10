@@ -77,12 +77,12 @@ public class BankAccountTest {
     public void testInterestOnNegativeBalance() {
         BankAccount testAccount = new BankAccount();
         testAccount.deposit(20);
-        testAccount.collectFee(30);   // balance is now -10
+        testAccount.collectFee(30); // balance is now -10
         assertThrows(IllegalStateException.class, () -> testAccount.applyInterest(0.05));
         assertEquals(-10, testAccount.getBalance(), 0.01);
     }
 
-     @Test
+    @Test
     public void testNewAccountBalanceIsZero() {
         BankAccount testAccount = new BankAccount();
         assertEquals(0, testAccount.getBalance(), 0.01);
@@ -108,7 +108,7 @@ public class BankAccountTest {
     }
 
     @Test
-    public void testDepositCreatesTransactionHistory(){
+    public void testDepositCreatesTransactionHistory() {
         BankAccount testAccount = new BankAccount();
 
         testAccount.deposit(100);
@@ -117,13 +117,13 @@ public class BankAccountTest {
     }
 
     @Test
-    public void testNewAccountHasNoTransactionHistory(){
+    public void testNewAccountHasNoTransactionHistory() {
         BankAccount testAccount = new BankAccount();
         assertEquals(0, testAccount.getTransactionHistory().size());
     }
 
     @Test
-    public void testTransactionHistoryKeepsOrder(){
+    public void testTransactionHistoryKeepsOrder() {
         BankAccount testAccount = new BankAccount();
         testAccount.deposit(100);
         testAccount.deposit(50);
@@ -133,19 +133,19 @@ public class BankAccountTest {
     }
 
     @Test
-    public void testInvalidDepositDoesNotCreateTransactionHistory(){
+    public void testInvalidDepositDoesNotCreateTransactionHistory() {
         BankAccount testAccount = new BankAccount();
         try {
             testAccount.deposit(-50);
             fail();
         } catch (IllegalArgumentException e) {
-            //do nothing, test passes
+            // do nothing, test passes
         }
         assertEquals(0, testAccount.getTransactionHistory().size());
     }
 
     @Test
-    public void testReturnedHistoryDoesNotChangeAccount(){
+    public void testReturnedHistoryDoesNotChangeAccount() {
         BankAccount testAccount = new BankAccount();
         testAccount.deposit(100);
 
@@ -153,7 +153,7 @@ public class BankAccountTest {
         assertEquals(1, testAccount.getTransactionHistory().size());
     }
 
-    //Test withdraw functionality
+    // Test withdraw functionality
     @Test
     public void testWithdraw() {
         BankAccount testAccount = new BankAccount();
@@ -162,7 +162,7 @@ public class BankAccountTest {
         assertEquals(60, testAccount.getBalance(), 0.01);
     }
 
-    //Test whether you can withdraw your entire balance
+    // Test whether you can withdraw your entire balance
     @Test
     public void testWithdrawFullBalance() {
         BankAccount testAccount = new BankAccount();
@@ -171,7 +171,7 @@ public class BankAccountTest {
         assertEquals(0, testAccount.getBalance(), 0.01);
     }
 
-    //Test whether you can withdraw a negative balance
+    // Test whether you can withdraw a negative balance
     @Test
     public void testInvalidWithdraw() {
         BankAccount testAccount = new BankAccount();
@@ -180,12 +180,12 @@ public class BankAccountTest {
             testAccount.withdraw(-20);
             fail();
         } catch (IllegalArgumentException e) {
-            //do nothing, test passes
+            // do nothing, test passes
         }
         assertEquals(50, testAccount.getBalance(), 0.01);
     }
 
-    //Test whether you can withdraw more than is in your account balance
+    // Test whether you can withdraw more than is in your account balance
     @Test
     public void testWithdrawOverdraft() {
         BankAccount testAccount = new BankAccount();
@@ -194,12 +194,12 @@ public class BankAccountTest {
             testAccount.withdraw(100);
             fail();
         } catch (IllegalArgumentException e) {
-            //do nothing, test passes
+            // do nothing, test passes
         }
         assertEquals(50, testAccount.getBalance(), 0.01);
     }
 
-    //Testing double functionality after PR review
+    // Testing double functionality after PR review
     @Test
     public void testWithdrawDecimal() {
         BankAccount testAccount = new BankAccount();
@@ -216,7 +216,7 @@ public class BankAccountTest {
         assertEquals(15.50, testAccount.getBalance(), 0.01);
     }
 
-     @Test
+    @Test
     public void testTransferMoney() {
         BankAccount first = new BankAccount();
         BankAccount second = new BankAccount();
@@ -273,6 +273,21 @@ public class BankAccountTest {
     }
 
     @Test
+    public void testTransferFromClosedAccount() {
+        BankAccount source = new BankAccount();
+        BankAccount destination = new BankAccount();
+        source.close();
+        destination.deposit(50);
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> source.transferTo(destination, 10));
+
+        assertEquals(0, source.getBalance(), 0.01);
+        assertEquals(50, destination.getBalance(), 0.01);
+    }
+
+    @Test
     public void testCloseAccount() {
         BankAccount account = new BankAccount();
 
@@ -306,11 +321,13 @@ public class BankAccountTest {
             assertEquals(0, account.getBalance(), 0.01);
         }
     }
+
     @Test
     public void testDefaultAccountName() {
         BankAccount account = new BankAccount();
         assertEquals("Unnamed Account", account.getAccountName());
     }
+
     @Test
     public void testRenameAccount() {
         BankAccount account = new BankAccount();
@@ -318,19 +335,22 @@ public class BankAccountTest {
         account.setAccountName("Savings");
         assertEquals("Savings", account.getAccountName());
     }
+
     @Test
     public void testEmptyAccountName() {
         BankAccount account = new BankAccount();
 
         assertThrows(IllegalArgumentException.class,
-            () -> account.setAccountName(""));
+                () -> account.setAccountName(""));
     }
+
     @Test
     public void testBlankAccountName() {
         BankAccount account = new BankAccount();
         assertThrows(IllegalArgumentException.class,
-            () -> account.setAccountName("   "));
-        }
+                () -> account.setAccountName("   "));
+    }
+
     @Test
     public void testRenameDoesNotChangeBalance() {
         BankAccount account = new BankAccount();
@@ -338,6 +358,7 @@ public class BankAccountTest {
         account.setAccountName("Savings");
         assertEquals(100, account.getBalance(), 0.01);
     }
+
     @Test
     public void testRenameOnlyOneAccount() {
         BankAccount account1 = new BankAccount();

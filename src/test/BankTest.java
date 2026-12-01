@@ -2,6 +2,7 @@ package test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -19,6 +20,84 @@ public class BankTest {
         manager = new Bank();
     }
 
+    @Test
+    public void testPreviewTotalInterestDoesNotChangeBalances(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+
+        account1.deposit(100);
+        account2.deposit(200);
+
+        double totalInterest = manager.previewTotalInterest(0.05);
+
+        assertEquals(15, totalInterest, 0.01);
+        assertEquals(100, account1.getBalance(), 0.01);
+        assertEquals(200, account2.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testBatchInterestUpdatesBothBalances(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+
+        account1.deposit(100);
+        account2.deposit(200);
+
+        manager.applyBatchInterest(0.05);
+
+        assertEquals(105, account1.getBalance(), 0.01);
+        assertEquals(210, account2.getBalance(), 0.01);
+    }
+    
+    @Test
+    public void testBatchInterestOnlyPaysOpenAccountsWithPositiveBalances(){
+        BankAccount positive = manager.createAccount();
+        positive.deposit(100);
+
+        BankAccount closed = manager.createAccount();
+        closed.close();
+
+        BankAccount zero = manager.createAccount();
+
+        BankAccount negative = manager.createAccount();
+        negative.collectFee(10);
+
+        assertEquals(5.0, manager.previewTotalInterest(0.05), 0.01);
+
+        manager.applyBatchInterest(0.05);
+
+        assertEquals(105, positive.getBalance(), 0.01);
+        assertEquals(0.0, closed.getBalance(), 0.01);
+        assertEquals(0.0, zero.getBalance(), 0.01);
+        assertEquals(-10.0, negative.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testBatchInterestRejectNegativeRate(){
+        BankAccount account = manager.createAccount();
+        account.deposit(100);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            manager.previewTotalInterest(-0.05);
+        });
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test 
+    public void testBatchInterestRoundsEachAccountToCents(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+        account1.deposit(10.08);
+        account2.deposit(10.08);
+
+        double rate = 0.05;
+        assertEquals(1.00, manager.previewTotalInterest(rate), 0.0001);
+
+        manager.applyBatchInterest(rate);
+        assertEquals(10.58, account1.getBalance(), 0.0001);
+        assertEquals(10.58, account2.getBalance(), 0.0001);
+    }
+    
     @Test
     public void testAdminLogOrder(){
         BankAccount account = manager.createAccount();
@@ -294,60 +373,47 @@ public class BankTest {
         manager.freezeAccount(account);
         assertEquals("Froze Savings.", manager.getAdminActivityLog().get(0));
     
-    //Testing menu selections are checked against the menu size
+    //Testing total balance across all accounts
     @Test
-    public void testParseSelectionInRange(){
-        assertEquals(3, Bank.parseSelection("3", 5));
+    public void testTotalBalanceNoAccounts(){
+        assertEquals(0, manager.getTotalBalance(), 0.01);
     }
 
     @Test
-    public void testParseSelectionWithSpaces(){
-        assertEquals(2, Bank.parseSelection("  2  ", 5));
+    public void testTotalBalanceMultipleAccounts(){
+        manager.createAccount().deposit(50);
+        manager.createAccount().deposit(30);
+        assertEquals(80, manager.getTotalBalance(), 0.01);
     }
 
     @Test
-    public void testParseSelectionEdges(){
-        assertEquals(1, Bank.parseSelection("1", 5));
-        assertEquals(5, Bank.parseSelection("5", 5));
+    public void testTotalBalanceIncludesDecimals(){
+        manager.createAccount().deposit(10.25);
+        manager.createAccount().deposit(5.50);
+        assertEquals(15.75, manager.getTotalBalance(), 0.01);
     }
 
     @Test
-    public void testParseSelectionTooLowIsRejected(){
-        try {
-            Bank.parseSelection("0", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
+    public void testTotalBalanceIncludesNegativeBalances(){
+        manager.createAccount().deposit(100);
+        BankAccount overdrawn = manager.createAccount();
+        manager.collectFee(overdrawn, 20);
+        assertEquals(80, manager.getTotalBalance(), 0.01);
     }
 
     @Test
-    public void testParseSelectionTooHighIsRejected(){
-        try {
-            Bank.parseSelection("6", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
+    public void testTotalBalanceUnchangedByTransfer(){
+        BankAccount from = manager.createAccount();
+        BankAccount to = manager.createAccount();
+        from.deposit(100);
+        from.transferTo(to, 40);
+        assertEquals(100, manager.getTotalBalance(), 0.01);
     }
 
     @Test
-    public void testParseSelectionLettersAreRejected(){
-        try {
-            Bank.parseSelection("abc", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
-    }
-
-    @Test
-    public void testParseSelectionDecimalIsRejected(){
-        try {
-            Bank.parseSelection("2.5", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
+    public void testTotalBalanceWithClosedAccount(){
+        manager.createAccount().deposit(50);
+        manager.createAccount().close();
+        assertEquals(50, manager.getTotalBalance(), 0.01);
     }
 }

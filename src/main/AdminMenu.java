@@ -10,6 +10,7 @@ public class AdminMenu {
         System.out.println("4. Freeze account");
         System.out.println("5. Unfreeze account");
         System.out.println("6. Switch account");
-        System.out.println("7. Back to role selection");
+        System.out.println("7. Batch interest payments");
+        System.out.println("8. Back to role selection");
     }
 }
