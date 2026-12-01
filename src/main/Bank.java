@@ -63,7 +63,7 @@ public class Bank {
 
         for(BankAccount account : accounts){
             if(!account.isClosed() && account.getBalance() > 0){
-                account.applyInterest(rate);
+                applyInterest(account,rate);
             }
         }
     }
