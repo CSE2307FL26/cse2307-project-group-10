@@ -98,6 +98,7 @@ public class BankTest {
         assertEquals(10.58, account2.getBalance(), 0.0001);
     }
     
+    @Test
     public void testAdminLogOrder(){
         BankAccount account = manager.createAccount();
         account.deposit(105);
