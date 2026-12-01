@@ -20,14 +20,19 @@
 9. A bank adminstrator should be able to add an interest payment to an existing account when necessary.
 
 ## What user stories do you intend to complete next iteration?
-1. List all current accounts you have
-2. Rename account names
-3. Add see total balance
-4. Fix non-integer value from crashing the script
-5. Interest projection for customer 
-6. Freezing and unfreezing admin accounts
-7. Batch interest payments
-8. Admin activity log
+### Customer
+
+1. A bank customer should be able to list all of their current accounts.
+2. A bank customer should be able to rename their accounts.
+3. A bank customer should be able to see their total balance across all accounts.
+4. A bank customer should be able to enter a non-number value without crashing the app.
+5. A bank customer should be able to project their future balance with interest.
+
+### Admin
+
+1. A bank administrator should be able to freeze and unfreeze accounts.
+2. A bank administrator should be able to make batch interest payments.
+3. A bank administrator should be able to view an activity log of admin actions.
 
 ## Is there anything that you implemented but doesn't currently work?
 
