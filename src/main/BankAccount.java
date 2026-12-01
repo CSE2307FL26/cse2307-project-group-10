@@ -1,4 +1,6 @@
 package main;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -114,6 +116,17 @@ public class BankAccount {
         if (balance < 0) {
             throw new IllegalStateException("Account balance is negative");
         }
-        return balance * Math.pow(1 + monthlyRate, months);
+        return roundToCents(balance * Math.pow(1 + monthlyRate, months));
+    }
+
+    //Interest earned over the projection, computed from the rounded amounts so that it always equals projected balance minus current balance on screen.
+    public double projectInterest(double monthlyRate, int months) {
+        double projected = projectBalance(monthlyRate, months);
+        return roundToCents(projected - roundToCents(balance));
+    }
+
+    //Rounds to the nearest cent, half up (1.005 -> 1.01). BigDecimal.valueOf avoids floating-point error
+    private static double roundToCents(double amount) {
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

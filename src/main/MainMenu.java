@@ -290,11 +290,11 @@ public class MainMenu {
 
         try {
             double projected = userAccount.projectBalance(ratePercent / 100, months);
-            double current = userAccount.getBalance();
+            double interest = userAccount.projectInterest(ratePercent / 100, months);
             System.out.println("Projection for " + userAccount.getAccountName() + ":");
-            System.out.printf("  Current balance:   $%.2f%n", current);
+            System.out.printf("  Current balance:   $%.2f%n", userAccount.getBalance());
             System.out.printf("  After %d month(s): $%.2f%n", months, projected);
-            System.out.printf("  Interest earned:   $%.2f%n", projected - current);
+            System.out.printf("  Interest earned:   $%.2f%n", interest);
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid interest rate. No projection was made.");
         } catch (IllegalStateException e) {
