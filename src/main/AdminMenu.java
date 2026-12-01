@@ -7,7 +7,9 @@ public class AdminMenu {
         System.out.println("1. Collect a fee");
         System.out.println("2. Apply interest");
         System.out.println("3. View activity log");
-        System.out.println("4. Switch account");
-        System.out.println("5. Back to role selection");
+        System.out.println("4. Freeze account");
+        System.out.println("5. Unfreeze account");
+        System.out.println("6. Switch account");
+        System.out.println("7. Back to role selection");
     }
 }

@@ -22,6 +22,16 @@ public class Bank {
                 "Paid $%.2f in interest to %s.", interestPaid, account.getAccountName()));
     }
 
+    public void freezeAccount(BankAccount account) {
+        account.freeze();
+        adminActivity.add("Froze " + account.getAccountName() + ".");
+    }
+    
+    public void unfreezeAccount(BankAccount account) {
+        account.unfreeze();
+        adminActivity.add("Unfroze " + account.getAccountName() + ".");
+    }
+
     public List<String> getAdminActivityLog(){
         return new ArrayList<>(adminActivity);
     }

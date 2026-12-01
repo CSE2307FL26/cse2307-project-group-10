@@ -103,7 +103,7 @@ public class MainMenu {
     private void printAccounts() {
         for (int i = 0; i < bank.getAccountCount(); i++) {
             BankAccount account = bank.getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
+            String status = account.isClosed() ? " (closed)" :  account.isFrozen() ? " (frozen)" : "";
             System.out.println((i + 1) + ". " + account.getAccountName() + status);
         }
     }
@@ -217,6 +217,24 @@ public class MainMenu {
         }
     }
 
+    public void performFreeze() {
+        try {
+            bank.freezeAccount(userAccount);
+            System.out.println(userAccount.getAccountName() + " is now frozen.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Account was not frozen.");
+        }
+    }
+
+    public void performUnfreeze() {
+        try {
+            bank.unfreezeAccount(userAccount);
+            System.out.println(userAccount.getAccountName() + " is now unfrozen.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
+        }
+    }
+
     public void performCollectFee() {
         System.out.print("Enter the fee amount to collect: ");
         double feeAmount = getUserAmount();
@@ -267,6 +285,7 @@ public class MainMenu {
             int role = selectRole();
 
         while(role == 2){
+            String frozenLabel = userAccount.isFrozen() ? " (frozen)" : "";
             adminMenu.displayOptions(userAccount.getAccountName());
             int choice = getUserSelection(5);
 
@@ -280,9 +299,15 @@ public class MainMenu {
                 displayAdminActivityLog();
             }
             else if(choice == 4){
-                switchAccount();
+                performFreeze();
             }
             else if(choice == 5){
+                performUnfreeze();
+            }
+            else if(choice == 6){
+                switchAccount();
+            }
+            else if(choice == 7){
                 role = selectRole();
             }
             else{
