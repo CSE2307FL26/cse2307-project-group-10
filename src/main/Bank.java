@@ -77,6 +77,15 @@ public class Bank {
         }
     }
     
+    //Adds up the balances of every account
+    public double getTotalBalance() {
+        double total = 0;
+        for (BankAccount account : accounts) {
+            total += account.getBalance();
+        }
+        return total;
+    }
+
     public ArrayList<String> getAccountSummaries() {
     ArrayList<String> summaries = new ArrayList<>();
 
