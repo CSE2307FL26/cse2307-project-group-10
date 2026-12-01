@@ -1,16 +1,30 @@
 package main;
 import java.util.ArrayList;
 import java.util.List;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class BankAccount {
 
     private double balance;
     private boolean closed;
+    private String accountName;
     private final List<String> transactionHistory = new ArrayList<>();
 
     public BankAccount() {
         this.balance = 0;
         this.closed = false;
+        this.accountName = "Unnamed Account";
+    }
+
+    public String getAccountName() {
+    return accountName;
+}
+    public void setAccountName(String name) {
+        if (name == null || name.trim().isEmpty()) {
+            throw new IllegalArgumentException("Invalid account name");
+        }
+        accountName = name.trim();
     }
 
     public void deposit(double amount) {
@@ -67,20 +81,31 @@ public class BankAccount {
     }
 
     public void collectFee(double amount) {
+        if(closed){
+            throw new IllegalStateException("Account is closed");
+        }
         if (amount <= 0) {
             throw new IllegalArgumentException();
         }
         this.balance -= amount;
     }
 
+    public double calculateInterest(double rate){
+        BigDecimal interest = BigDecimal.valueOf(balance).multiply(BigDecimal.valueOf(rate));
+        return interest.setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
     public void applyInterest(double rate) {
+        if(closed){
+            throw new IllegalStateException("Account is closed");
+        }
         if (rate <= 0) {
             throw new IllegalArgumentException();
         }
-        if (this.balance < 0) {
-            throw new IllegalStateException();
+        if (balance < 0) {
+            throw new IllegalStateException("Account balance is negative");
         }
 
-        this.balance += this.balance * rate;
+        this.balance += calculateInterest(rate);
     }
 }
