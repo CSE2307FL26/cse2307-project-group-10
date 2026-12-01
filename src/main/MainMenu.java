@@ -5,24 +5,21 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 10;
-    private static final int MAX_SELECTION = 10;
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
 
     private BankAccount userAccount;
     private Bank accountManager;
     private Scanner keyboardInput;
-    private AccountMenu accountMenu;
 
     public MainMenu() {
         this.accountManager = new Bank();
         this.userAccount = accountManager.createAccount();
         this.keyboardInput = new Scanner(System.in);
-        this.accountMenu = new AccountMenu(keyboardInput);
     }
 
     public void displayOptions() {
         System.out.println("Welcome to the 237 Bank App!");
-        System.out.println("Current account: " + userAccount.getAccountName());
         System.out.println("1. Make a deposit");
         System.out.println("2. View transaction history");
         System.out.println("3. Create a new account");
@@ -30,38 +27,19 @@ public class MainMenu {
         System.out.println("5. Make a withdrawal");
         System.out.println("6. Check account balance");
         System.out.println("7. Transfer money");
-        System.out.println("8. Close account");
-        System.out.println("9. Rename account");
-        System.out.println("10. Back to role selection");
+        System.out.println("8. Admin: Collect a fee");
+        System.out.println("9. Admin: Apply interest");
+        System.out.println("10. Close account");
+        System.out.println("11. Exit the app");
     }
 
     public int getUserSelection(int max) {
-        while (true) {
+        int selection = -1;
+        while (selection < 1 || selection > max) {
             System.out.print("Please make a selection: ");
-            try {
-                return Bank.parseSelection(keyboardInput.nextLine(), max);
-            } catch (IllegalArgumentException e) {
-                System.out.println("Please enter a number from 1 to " + max + ".");
-            }
+            selection = keyboardInput.nextInt();
         }
-    }
-
-    public double getUserAmount() {
-        while (true) {
-            try {
-                return Bank.parseAmount(keyboardInput.nextLine());
-            } catch (IllegalArgumentException e) {
-                System.out.print("Please enter a valid number: ");
-            }
-        }
-    }
-
-    private int selectRole() {
-        System.out.println("Choose your role:");
-        System.out.println("1. Customer");
-        System.out.println("2. Admin");
-        System.out.println("3. Exit");
-        return getUserSelection(3);
+        return selection;
     }
 
     public void processInput(int selection) {
@@ -88,25 +66,20 @@ public class MainMenu {
                 performTransfer();
                 break;
             case 8:
-                performClose();
+                performCollectFee();
                 break;
             case 9:
-                accountMenu.performRename(accountManager);
+                performApplyInterest();
                 break;
-        }
-    }
-
-    private void printAccounts() {
-        for (int i = 0; i < accountManager.getAccountCount(); i++) {
-            BankAccount account = accountManager.getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
-            System.out.println((i + 1) + ". " + account.getAccountName() + status);
+            case 10:
+                performClose();
+                break;
         }
     }
 
     public void performDeposit() {
         System.out.print("How much would you like to deposit: ");
-        double depositAmount = getUserAmount();
+        double depositAmount = keyboardInput.nextDouble();
 
         try {
             userAccount.deposit(depositAmount);
@@ -125,22 +98,23 @@ public class MainMenu {
         }
 
         System.out.println("Choose account to transfer FROM:");
-        printAccounts();
+        for (int i = 0; i < accountManager.getAccountCount(); i++) {
+            System.out.println((i + 1) + ". Account " + (i + 1));
+        }
         int from = getUserSelection(accountManager.getAccountCount());
 
         System.out.println("Choose account to transfer TO:");
-        printAccounts();
         int to = getUserSelection(accountManager.getAccountCount());
+
         System.out.println("How much would you like to transfer?");
-        double amount = getUserAmount();
+        double amount = keyboardInput.nextDouble();
 
         try {
             BankAccount source = accountManager.getAccount(from - 1);
             BankAccount destination = accountManager.getAccount(to - 1);
 
             source.transferTo(destination, amount);
-            System.out.printf("Transferred $%.2f from %s to %s%n", amount, source.getAccountName(),
-                    destination.getAccountName());
+            System.out.println("Transfer complete");
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         }
@@ -148,14 +122,15 @@ public class MainMenu {
 
     public void performCheckBalance() {
         for (int i = 0; i < accountManager.getAccountCount(); i++) {
-            BankAccount account = accountManager.getAccount(i);
-            System.out.printf("%d. %s: $%.2f%n",
-                    i + 1, account.getAccountName(), account.getBalance());
+            double balance = accountManager.getAccount(i).getBalance();
+
+            System.out.println(
+                "Account " + (i + 1) + ": $" + String.format("%.2f", balance)
+            );
         }
     }
 
     public void displayTransactionHistory() {
-        System.out.println("Transaction history for " + userAccount.getAccountName() + ":");
         List<String> history = userAccount.getTransactionHistory();
 
         if (history.isEmpty()) {
@@ -170,32 +145,37 @@ public class MainMenu {
 
     public void createAdditionalAccount() {
         userAccount = accountManager.createAccount();
-        System.out.println(userAccount.getAccountName() + " created and selected.");
+        System.out.println(
+            "Account " + accountManager.getAccountCount() + " created and selected."
+        );
     }
 
     public void switchAccount() {
-        System.out.println("Choose an account:");
-        printAccounts();
+        for (int i = 0; i < accountManager.getAccountCount(); i++) {
+            System.out.println("Account " + (i + 1));
+        }
 
         int selection = getUserSelection(accountManager.getAccountCount());
         userAccount = accountManager.getAccount(selection - 1);
 
-        System.out.println("Selected " + userAccount.getAccountName());
+        System.out.println("Selected Account " + selection);
     }
 
     public void performWithdrawal() {
         if (userAccount.getBalance() <= 0) {
             System.out.println(
-                    "You don't have the available funds to make a withdrawal.");
+                "You don't have the available funds to make a withdrawal."
+            );
             return;
         }
 
         System.out.print("How much would you like to withdraw: ");
-        double withdrawAmount = getUserAmount();
+        double withdrawAmount = keyboardInput.nextDouble();
 
         if (withdrawAmount <= 0 || withdrawAmount > userAccount.getBalance()) {
             System.out.println(
-                    "You don't have the available funds to make a withdrawal.");
+                "You don't have the available funds to make a withdrawal."
+            );
         } else {
             userAccount.withdraw(withdrawAmount);
         }
@@ -203,78 +183,46 @@ public class MainMenu {
 
     public void performCollectFee() {
         System.out.print("Enter the fee amount to collect: ");
-        double feeAmount = getUserAmount();
+        double feeAmount = keyboardInput.nextDouble();
 
         try {
             userAccount.collectFee(feeAmount);
             System.out.printf(
-                    "Fee collected. New balance: $%.2f%n",
-                    userAccount.getBalance());
+                "Fee collected. New balance: $%.2f%n",
+                userAccount.getBalance()
+            );
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid fee amount. No fee was collected.");
-        }
-        catch (IllegalStateException e) {
-            System.out.println(e.getMessage() + ". No fee was collected.");
-
         }
     }
 
     public void performApplyInterest() {
         System.out.print("Enter the interest rate as a percent (e.g. 5 for 5%): ");
-        double ratePercent = getUserAmount();
+        double ratePercent = keyboardInput.nextDouble();
 
         try {
             userAccount.applyInterest(ratePercent / 100);
             System.out.printf(
-                    "Interest added. New balance: $%.2f%n",
-                    userAccount.getBalance());
+                "Interest added. New balance: $%.2f%n",
+                userAccount.getBalance()
+            );
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid interest rate. No interest was added.");
         } catch (IllegalStateException e) {
-            System.out.println(e.getMessage() + ". No interest was added.");
+            System.out.println("Account balance is negative. No interest was added.");
         }
     }
 
     public void performClose() {
         try {
             userAccount.close();
-            System.out.println(userAccount.getAccountName() + " closed");
+            System.out.println("Account closed");
         } catch (IllegalStateException e) {
             System.out.println(e.getMessage());
         }
     }
 
     public void run() {
-        AdminMenu adminMenu = new AdminMenu();
-
-        while(true){
-            int role = selectRole();
-
-        while(role == 2){
-            adminMenu.displayOptions(userAccount.getAccountName());
-            int choice = getUserSelection(4);
-
-            if(choice == 1){
-                performCollectFee();
-            }
-            else if(choice == 2){
-                performApplyInterest();
-            }
-            else if(choice == 3){
-                switchAccount();
-            }
-            else if(choice == 4){
-                role = selectRole();
-            }
-            else{
-                System.out.println("Invalid selection");
-            }
-        }
-
-        if(role == 3){
-            return;
-        }
-
         int selection = -1;
 
         while (selection != EXIT_SELECTION) {
@@ -282,7 +230,6 @@ public class MainMenu {
             selection = getUserSelection(MAX_SELECTION);
             processInput(selection);
         }
-    }
     }
 
     public static void main(String[] args) {
