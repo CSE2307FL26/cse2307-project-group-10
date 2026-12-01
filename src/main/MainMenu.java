@@ -303,7 +303,7 @@ public class MainMenu {
 
         while(role == 2){
             adminMenu.displayOptions(userAccount.getAccountName());
-            int choice = getUserSelection(5);
+            int choice = getUserSelection(6);
 
             if(choice == 1){
                 performCollectFee();
