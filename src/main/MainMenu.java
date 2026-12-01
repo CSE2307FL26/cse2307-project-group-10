@@ -9,13 +9,13 @@ public class MainMenu {
     private static final int MAX_SELECTION = 10;
 
     private BankAccount userAccount;
-    private Bank accountManager;
+    private Bank bank;
     private Scanner keyboardInput;
     private AccountMenu accountMenu;
 
     public MainMenu() {
-        this.accountManager = new Bank();
-        this.userAccount = accountManager.createAccount();
+        this.bank = new Bank();
+        this.userAccount = bank.createAccount();
         this.keyboardInput = new Scanner(System.in);
         this.accountMenu = new AccountMenu(keyboardInput);
     }
@@ -91,14 +91,14 @@ public class MainMenu {
                 performClose();
                 break;
             case 9:
-                accountMenu.performRename(accountManager);
+                accountMenu.performRename(bank);
                 break;
         }
     }
 
     private void printAccounts() {
-        for (int i = 0; i < accountManager.getAccountCount(); i++) {
-            BankAccount account = accountManager.getAccount(i);
+        for (int i = 0; i < bank.getAccountCount(); i++) {
+            BankAccount account = bank.getAccount(i);
             String status = account.isClosed() ? " (closed)" : "";
             System.out.println((i + 1) + ". " + account.getAccountName() + status);
         }
@@ -119,24 +119,24 @@ public class MainMenu {
     }
 
     public void performTransfer() {
-        if (accountManager.getAccountCount() < 2) {
+        if (bank.getAccountCount() < 2) {
             System.out.println("You need at least two accounts");
             return;
         }
 
         System.out.println("Choose account to transfer FROM:");
         printAccounts();
-        int from = getUserSelection(accountManager.getAccountCount());
+        int from = getUserSelection(bank.getAccountCount());
 
         System.out.println("Choose account to transfer TO:");
         printAccounts();
-        int to = getUserSelection(accountManager.getAccountCount());
+        int to = getUserSelection(bank.getAccountCount());
         System.out.println("How much would you like to transfer?");
         double amount = getUserAmount();
 
         try {
-            BankAccount source = accountManager.getAccount(from - 1);
-            BankAccount destination = accountManager.getAccount(to - 1);
+            BankAccount source = bank.getAccount(from - 1);
+            BankAccount destination = bank.getAccount(to - 1);
 
             source.transferTo(destination, amount);
             System.out.printf("Transferred $%.2f from %s to %s%n", amount, source.getAccountName(),
@@ -147,8 +147,8 @@ public class MainMenu {
     }
 
     public void performCheckBalance() {
-        for (int i = 0; i < accountManager.getAccountCount(); i++) {
-            BankAccount account = accountManager.getAccount(i);
+        for (int i = 0; i < bank.getAccountCount(); i++) {
+            BankAccount account = bank.getAccount(i);
             System.out.printf("%d. %s: $%.2f%n",
                     i + 1, account.getAccountName(), account.getBalance());
         }
@@ -169,7 +169,7 @@ public class MainMenu {
     }
 
     public void createAdditionalAccount() {
-        userAccount = accountManager.createAccount();
+        userAccount = bank.createAccount();
         System.out.println(userAccount.getAccountName() + " created and selected.");
     }
 
@@ -177,8 +177,8 @@ public class MainMenu {
         System.out.println("Choose an account:");
         printAccounts();
 
-        int selection = getUserSelection(accountManager.getAccountCount());
-        userAccount = accountManager.getAccount(selection - 1);
+        int selection = getUserSelection(bank.getAccountCount());
+        userAccount = bank.getAccount(selection - 1);
 
         System.out.println("Selected " + userAccount.getAccountName());
     }
@@ -219,6 +219,40 @@ public class MainMenu {
         }
     }
 
+    private void performBatchInterest(){
+        System.out.println("Enter the interest rate as a percent: ");
+        double rate = getUserAmount() / 100;
+
+        try{
+            double total = bank.previewTotalInterest(rate);
+            if(total == 0){
+                System.out.println("No interest to pay.");
+                return;
+            }
+            System.out.println("Interest by account:");
+            for(int i = 0; i < bank.getAccountCount(); i++){
+                BankAccount account = bank.getAccount(i);
+                double balance = account.getBalance();
+                if(!account.isClosed() && balance > 0){
+                    System.out.printf("%s: $%.2f%n", account.getAccountName(), account.calculateInterest(rate));
+                }
+            }
+            System.out.printf("Total interest to pay: $%.2f%n", total);
+            System.out.println("1. Confirm payment");
+            System.out.println("2. Cancel");
+
+            if(getUserSelection(2) == 2){
+                System.out.println("Payment cancelled");
+                return;
+            }
+
+            bank.applyBatchInterest(rate);
+            System.out.println("Interest paid.");
+        }catch(IllegalArgumentException e){
+            System.out.println("Invalid interest rate. No interest was paid.");
+        }
+    }
+
     public void performApplyInterest() {
         System.out.print("Enter the interest rate as a percent (e.g. 5 for 5%): ");
         double ratePercent = getUserAmount();
@@ -252,7 +286,7 @@ public class MainMenu {
 
         while(role == 2){
             adminMenu.displayOptions(userAccount.getAccountName());
-            int choice = getUserSelection(4);
+            int choice = getUserSelection(5);
 
             if(choice == 1){
                 performCollectFee();
@@ -264,6 +298,9 @@ public class MainMenu {
                 switchAccount();
             }
             else if(choice == 4){
+                performBatchInterest();
+            }
+            else if(choice == 5){
                 role = selectRole();
             }
             else{

@@ -2,6 +2,7 @@ package test;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.fail;
+import static org.junit.Assert.assertThrows;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -17,6 +18,84 @@ public class BankTest {
     @Before
     public void setUp(){
         manager = new Bank();
+    }
+
+    @Test
+    public void testPreviewTotalInterestDoesNotChangeBalances(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+
+        account1.deposit(100);
+        account2.deposit(200);
+
+        double totalInterest = manager.previewTotalInterest(0.05);
+
+        assertEquals(15, totalInterest, 0.01);
+        assertEquals(100, account1.getBalance(), 0.01);
+        assertEquals(200, account2.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testBatchInterestUpdatesBothBalances(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+
+        account1.deposit(100);
+        account2.deposit(200);
+
+        manager.applyBatchInterest(0.05);
+
+        assertEquals(105, account1.getBalance(), 0.01);
+        assertEquals(210, account2.getBalance(), 0.01);
+    }
+    
+    @Test
+    public void testBatchInterestOnlyPaysOpenAccountsWithPositiveBalances(){
+        BankAccount positive = manager.createAccount();
+        positive.deposit(100);
+
+        BankAccount closed = manager.createAccount();
+        closed.close();
+
+        BankAccount zero = manager.createAccount();
+
+        BankAccount negative = manager.createAccount();
+        negative.collectFee(10);
+
+        assertEquals(5.0, manager.previewTotalInterest(0.05), 0.01);
+
+        manager.applyBatchInterest(0.05);
+
+        assertEquals(105, positive.getBalance(), 0.01);
+        assertEquals(0.0, closed.getBalance(), 0.01);
+        assertEquals(0.0, zero.getBalance(), 0.01);
+        assertEquals(-10.0, negative.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testBatchInterestRejectNegativeRate(){
+        BankAccount account = manager.createAccount();
+        account.deposit(100);
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            manager.previewTotalInterest(-0.05);
+        });
+        assertEquals(100, account.getBalance(), 0.01);
+    }
+
+    @Test 
+    public void testBatchInterestRoundsEachAccountToCents(){
+        BankAccount account1 = manager.createAccount();
+        BankAccount account2 = manager.createAccount();
+        account1.deposit(10.08);
+        account2.deposit(10.08);
+
+        double rate = 0.05;
+        assertEquals(1.00, manager.previewTotalInterest(rate), 0.0001);
+
+        manager.applyBatchInterest(rate);
+        assertEquals(10.58, account1.getBalance(), 0.0001);
+        assertEquals(10.58, account2.getBalance(), 0.0001);
     }
 
     @Test 
