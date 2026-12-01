@@ -445,4 +445,45 @@ public class BankAccountTest {
         account.close();
         assertThrows(IllegalStateException.class, () -> account.projectBalance(0.05, 12));
     }
+
+    @Test
+    public void testProjectBalanceRoundsToNearestCent() {
+        BankAccount account = new BankAccount();
+        account.deposit(1.00);
+        //1.00 * 1.005 = 1.005, which rounds half up to 1.01
+        assertEquals(1.01, account.projectBalance(0.005, 1), 0.001);
+    }
+
+    @Test
+    public void testProjectedInterestMatchesDisplayedBalances() {
+        BankAccount account = new BankAccount();
+        account.deposit(1.00);
+        double projected = account.projectBalance(0.005, 1);
+        double interest = account.projectInterest(0.005, 1);
+        //$1.01 projected - $1.00 current must show $0.01 interest, not $0.00
+        assertEquals(0.01, interest, 0.001);
+        assertEquals(projected - account.getBalance(), interest, 0.001);
+    }
+
+    @Test
+    public void testProjectedInterestCompounds() {
+        BankAccount account = new BankAccount();
+        account.deposit(1000);
+        assertEquals(126.83, account.projectInterest(0.01, 12), 0.001);
+    }
+
+    @Test
+    public void testProjectedInterestZeroMonths() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        assertEquals(0, account.projectInterest(0.05, 0), 0.001);
+    }
+
+    @Test
+    public void testProjectedInterestRejectsInvalidInput() {
+        BankAccount account = new BankAccount();
+        account.deposit(100);
+        assertThrows(IllegalArgumentException.class, () -> account.projectInterest(-0.05, 12));
+        assertThrows(IllegalArgumentException.class, () -> account.projectInterest(0.05, -1));
+    }
 }
