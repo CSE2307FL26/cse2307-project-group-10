@@ -210,63 +210,6 @@ public class BankTest {
         }
     }
 
-    //Testing menu selections are checked against the menu size
-    @Test
-    public void testParseSelectionInRange(){
-        assertEquals(3, Bank.parseSelection("3", 5));
-    }
-
-    @Test
-    public void testParseSelectionWithSpaces(){
-        assertEquals(2, Bank.parseSelection("  2  ", 5));
-    }
-
-    @Test
-    public void testParseSelectionEdges(){
-        assertEquals(1, Bank.parseSelection("1", 5));
-        assertEquals(5, Bank.parseSelection("5", 5));
-    }
-
-    @Test
-    public void testParseSelectionTooLowIsRejected(){
-        try {
-            Bank.parseSelection("0", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
-    }
-
-    @Test
-    public void testParseSelectionTooHighIsRejected(){
-        try {
-            Bank.parseSelection("6", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
-    }
-
-    @Test
-    public void testParseSelectionLettersAreRejected(){
-        try {
-            Bank.parseSelection("abc", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
-    }
-
-    @Test
-    public void testParseSelectionDecimalIsRejected(){
-        try {
-            Bank.parseSelection("2.5", 5);
-            fail();
-        } catch (IllegalArgumentException e) {
-            //do nothing, test passes
-        }
-    }
-
     @Test
     public void testNewAccountsGetNumberedNames(){
         manager.createAccount();
@@ -364,5 +307,58 @@ public class BankTest {
         manager.createAccount().deposit(50);
         manager.createAccount().close();
         assertEquals(50, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testParseMonthsWholeNumber() {
+        assertEquals(12, Bank.parseMonths("12"));
+    }
+
+    @Test
+    public void testParseMonthsWithSpaces() {
+        assertEquals(6, Bank.parseMonths("  6  "));
+    }
+
+    @Test
+    public void testParseMonthsEdges() {
+        assertEquals(1, Bank.parseMonths("1"));
+        assertEquals(Bank.MAX_PROJECTION_MONTHS,
+            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS)));
+    }
+
+    @Test
+    public void testParseMonthsZeroIsRejected() {
+        try {
+            Bank.parseMonths("0");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+    }
+
+    @Test
+    public void testParseMonthsTooManyIsRejected() {
+        try {
+            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS + 1));
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+    }
+
+    @Test
+    public void testParseMonthsLettersAndDecimalsAreRejected() {
+        try {
+            Bank.parseMonths("abc");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
+        try {
+            Bank.parseMonths("2.5");
+            fail();
+        } catch (IllegalArgumentException e) {
+            //do nothing, test passes
+        }
     }
 }

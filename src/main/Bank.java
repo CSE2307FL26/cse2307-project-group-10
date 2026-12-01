@@ -103,6 +103,14 @@ public class Bank {
         return total;
     }
 
+    //Longest projection a user can ask for 
+    public static final int MAX_PROJECTION_MONTHS = 600;
+
+    //Converts typed text into a month count from 1 to MAX_PROJECTION_MONTHS, else throws
+    public static int parseMonths(String text) {
+        return parseSelection(text, MAX_PROJECTION_MONTHS);
+    }
+
     public ArrayList<String> getAccountSummaries() {
     ArrayList<String> summaries = new ArrayList<>();
 
