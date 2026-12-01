@@ -1,6 +1,8 @@
 package main;
 import java.util.ArrayList;
 import java.util.List;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class BankAccount {
 
@@ -88,6 +90,11 @@ public class BankAccount {
         this.balance -= amount;
     }
 
+    public double calculateInterest(double rate){
+        BigDecimal interest = BigDecimal.valueOf(balance).multiply(BigDecimal.valueOf(rate));
+        return interest.setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
     public void applyInterest(double rate) {
         if(closed){
             throw new IllegalStateException("Account is closed");
@@ -99,6 +106,6 @@ public class BankAccount {
             throw new IllegalStateException("Account balance is negative");
         }
 
-        this.balance += this.balance * rate;
+        this.balance += calculateInterest(rate);
     }
 }
