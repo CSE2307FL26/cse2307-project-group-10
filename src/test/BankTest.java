@@ -317,6 +317,7 @@ public class BankTest {
         account.setAccountName("Savings");
         manager.freezeAccount(account);
         assertEquals("Froze Savings.", manager.getAdminActivityLog().get(0));
+    }
     
     //Testing total balance across all accounts
     @Test
