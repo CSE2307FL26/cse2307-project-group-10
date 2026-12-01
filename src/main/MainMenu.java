@@ -282,7 +282,7 @@ public class MainMenu {
         double ratePercent = getUserAmount();
 
         try {
-            bank.applyInterest(userAccount, ratePercent / 100);
+            bank.applyInterest(userAccount, BigDecimal.valueOf(ratePercent).movePointLeft(2).doubleValue());
             System.out.printf(
                     "Interest added. New balance: $%.2f%n",
                     userAccount.getBalance());

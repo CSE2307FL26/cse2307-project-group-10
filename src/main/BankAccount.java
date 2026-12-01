@@ -72,8 +72,10 @@ public class BankAccount {
             throw new IllegalArgumentException("Invalid transfer");
         }
 
-        balance = balance - amount;
-        other.balance = other.balance + amount;
+        balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+        other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
+        transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
+        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
 
     public void close() {
