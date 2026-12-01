@@ -101,4 +101,19 @@ public class BankAccount {
 
         this.balance += this.balance * rate;
     }
+
+    //Shows what the balance would be after compounding monthlyRate for the given months.
+    //Read-only: does not change the balance or transaction history.
+    public double projectBalance(double monthlyRate, int months) {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
+        if (monthlyRate < 0 || !Double.isFinite(monthlyRate) || months < 0) {
+            throw new IllegalArgumentException("Invalid projection");
+        }
+        if (balance < 0) {
+            throw new IllegalStateException("Account balance is negative");
+        }
+        return balance * Math.pow(1 + monthlyRate, months);
+    }
 }
