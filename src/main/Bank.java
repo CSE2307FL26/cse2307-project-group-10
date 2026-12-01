@@ -5,19 +5,39 @@ import java.util.List;
 
 public class Bank {
     private final List<BankAccount> accounts = new ArrayList<>();
+    private final List<String> adminActivity = new ArrayList<>();
 
-    public BankAccount createAccount(){
+    public void collectFee(BankAccount account, double fee) {
+        account.collectFee(fee);
+        adminActivity.add(String.format(
+                "Charged a $%.2f fee to %s.", fee, account.getAccountName()));
+    }
+
+    public void applyInterest(BankAccount account, double rate) {
+        double balanceBefore = account.getBalance();
+        account.applyInterest(rate);
+        double interestPaid = account.getBalance() - balanceBefore;
+
+        adminActivity.add(String.format(
+                "Paid $%.2f in interest to %s.", interestPaid, account.getAccountName()));
+    }
+
+    public List<String> getAdminActivityLog(){
+        return new ArrayList<>(adminActivity);
+    }
+
+    public BankAccount createAccount() {
         BankAccount newAccount = new BankAccount();
         newAccount.setAccountName("Account " + (accounts.size() + 1));
         accounts.add(newAccount);
         return newAccount;
     }
 
-    public BankAccount getAccount(int index){
+    public BankAccount getAccount(int index) {
         return accounts.get(index);
     }
-    
-    public int getAccountCount(){
+
+    public int getAccountCount() {
         return accounts.size();
     }
 
@@ -73,6 +93,30 @@ public class Bank {
             throw new IllegalArgumentException();
         }
     }
+    
+    //Adds up the balances of every account
+    public double getTotalBalance() {
+        double total = 0;
+        for (BankAccount account : accounts) {
+            total += account.getBalance();
+        }
+        return total;
+    }
+
+    public ArrayList<String> getAccountSummaries() {
+    ArrayList<String> summaries = new ArrayList<>();
+
+    for (int i = 0; i < getAccountCount(); i++) {
+        BankAccount account = getAccount(i);
+
+        String summary = "Account " + (i + 1)
+                + "\nName: " + account.getAccountName()
+                + "\nBalance: $" + String.format("%.2f",
+                    account.getBalance());
+
+        summaries.add(summary);
+    }
+
+    return summaries;
 }
-
-
+}

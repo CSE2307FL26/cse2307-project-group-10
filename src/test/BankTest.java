@@ -96,6 +96,40 @@ public class BankTest {
         manager.applyBatchInterest(rate);
         assertEquals(10.58, account1.getBalance(), 0.0001);
         assertEquals(10.58, account2.getBalance(), 0.0001);
+    public void testAdminLogOrder(){
+        BankAccount account = manager.createAccount();
+        account.deposit(105);
+
+        manager.collectFee(account, 5);
+        manager.applyInterest(account, 0.05);
+
+        assertEquals(2, manager.getAdminActivityLog().size());
+        assertEquals("Charged a $5.00 fee to Account 1.", manager.getAdminActivityLog().get(0));
+        assertEquals("Paid $5.00 in interest to Account 1.", manager.getAdminActivityLog().get(1));
+    }
+
+    @Test
+    public void testNewSessionStartsWithEmptyAdminLog(){
+       BankAccount account = manager.createAccount();
+       account.deposit(20);
+       manager.collectFee(account, 5);
+       assertEquals(1, manager.getAdminActivityLog().size());
+
+       Bank newSession = new Bank();
+       assertEquals(0, newSession.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testInvalidFeeDoesNotCreateLogEntry(){
+        BankAccount account = manager.createAccount();
+        boolean feeRejected = false;
+        try{
+            manager.collectFee(account, -5);
+        } catch (IllegalArgumentException expected){
+            feeRejected = true;
+        }
+        assertEquals(true, feeRejected);
+        assertEquals(0, manager.getAdminActivityLog().size());
     }
 
     @Test 
@@ -248,5 +282,84 @@ public class BankTest {
         assertEquals("Savings", manager.getAccount(1).getAccountName());
         assertEquals("Account 1", manager.getAccount(0).getAccountName());
         assertEquals(40, manager.getAccount(1).getBalance(), 0.01);
+    }
+
+    @Test
+    public void testListNoAccounts() {
+        Bank bank = new Bank();
+        assertEquals(0, bank.getAccountSummaries().size());
+    }
+
+    @Test
+    public void testListOneAccount() {
+        Bank bank = new Bank();
+        bank.createAccount();
+        assertEquals(1, bank.getAccountSummaries().size());
+    }
+
+    @Test
+    public void testListMultipleAccounts() {
+        Bank bank = new Bank();
+        bank.createAccount();
+        bank.createAccount();
+        bank.createAccount();
+        assertEquals(3, bank.getAccountSummaries().size());
+    }
+
+    @Test
+    public void testListAccountInformation() {
+        Bank bank = new Bank();
+        bank.createAccount();
+        BankAccount account = bank.getAccount(0);
+        account.setAccountName("Savings");
+        account.deposit(500);
+        assertEquals(
+            "Account 1\nName: Savings\nBalance: $500.00",
+            bank.getAccountSummaries().get(0)
+        );
+    }
+    
+    //Testing total balance across all accounts
+    @Test
+    public void testTotalBalanceNoAccounts(){
+        assertEquals(0, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBalanceMultipleAccounts(){
+        manager.createAccount().deposit(50);
+        manager.createAccount().deposit(30);
+        assertEquals(80, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBalanceIncludesDecimals(){
+        manager.createAccount().deposit(10.25);
+        manager.createAccount().deposit(5.50);
+        assertEquals(15.75, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBalanceIncludesNegativeBalances(){
+        manager.createAccount().deposit(100);
+        BankAccount overdrawn = manager.createAccount();
+        manager.collectFee(overdrawn, 20);
+        assertEquals(80, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBalanceUnchangedByTransfer(){
+        BankAccount from = manager.createAccount();
+        BankAccount to = manager.createAccount();
+        from.deposit(100);
+        from.transferTo(to, 40);
+        assertEquals(100, manager.getTotalBalance(), 0.01);
+    }
+
+    @Test
+    public void testTotalBalanceWithClosedAccount(){
+        manager.createAccount().deposit(50);
+        manager.createAccount().close();
+        assertEquals(50, manager.getTotalBalance(), 0.01);
     }
 }

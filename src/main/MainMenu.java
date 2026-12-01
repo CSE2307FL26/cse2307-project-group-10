@@ -5,8 +5,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 10;
-    private static final int MAX_SELECTION = 10;
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
 
     private BankAccount userAccount;
     private Bank bank;
@@ -32,7 +32,8 @@ public class MainMenu {
         System.out.println("7. Transfer money");
         System.out.println("8. Close account");
         System.out.println("9. Rename account");
-        System.out.println("10. Back to role selection");
+        System.out.println("10. List all bank accounts");
+        System.out.println("11. Back to role selection");
     }
 
     public int getUserSelection(int max) {
@@ -93,6 +94,9 @@ public class MainMenu {
             case 9:
                 accountMenu.performRename(bank);
                 break;
+            case 10:
+                accountMenu.performListAccounts(bank);
+                break;
         }
     }
 
@@ -152,6 +156,19 @@ public class MainMenu {
             System.out.printf("%d. %s: $%.2f%n",
                     i + 1, account.getAccountName(), account.getBalance());
         }
+        System.out.printf("Total balance: $%.2f%n", bank.getTotalBalance());
+    }
+    public void displayAdminActivityLog(){
+        List<String> entries = bank.getAdminActivityLog();
+
+        if(entries.isEmpty()){
+            System.out.println("No admin actions yet.");
+            return;
+        }
+
+        for (String entry: entries){
+            System.out.println(entry);
+        }
     }
 
     public void displayTransactionHistory() {
@@ -206,7 +223,7 @@ public class MainMenu {
         double feeAmount = getUserAmount();
 
         try {
-            userAccount.collectFee(feeAmount);
+            bank.collectFee(userAccount, feeAmount);
             System.out.printf(
                     "Fee collected. New balance: $%.2f%n",
                     userAccount.getBalance());
@@ -258,7 +275,7 @@ public class MainMenu {
         double ratePercent = getUserAmount();
 
         try {
-            userAccount.applyInterest(ratePercent / 100);
+            bank.applyInterest(userAccount, ratePercent / 100);
             System.out.printf(
                     "Interest added. New balance: $%.2f%n",
                     userAccount.getBalance());
@@ -295,12 +312,15 @@ public class MainMenu {
                 performApplyInterest();
             }
             else if(choice == 3){
-                switchAccount();
+                displayAdminActivityLog();
             }
             else if(choice == 4){
-                performBatchInterest();
+                switchAccount();
             }
             else if(choice == 5){
+                performBatchInterest();
+            }
+            else if(choice == 6){
                 role = selectRole();
             }
             else{
