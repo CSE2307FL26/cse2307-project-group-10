@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 12;
-    private static final int MAX_SELECTION = 12;
+    private static final int EXIT_SELECTION = 11;
+    private static final int MAX_SELECTION = 11;
 
     private BankAccount userAccount;
     private Bank bank;
@@ -33,9 +33,8 @@ public class MainMenu {
         System.out.println("7. Transfer money");
         System.out.println("8. Close account");
         System.out.println("9. Rename account");
-        System.out.println("10. List all bank accounts");
-        System.out.println("11. Project future balance");
-        System.out.println("12. Back to role selection");
+        System.out.println("10. Project future balance");
+        System.out.println("11. Back to role selection");
     }
 
     public int getUserSelection(int max) {
@@ -97,12 +96,9 @@ public class MainMenu {
                 accountMenu.performRename(bank);
                 break;
             case 10:
-                accountMenu.performListAccounts(bank);
-                break;
-            case 11:
                 performProjectBalance();
                 break;
-            case 12:
+            case 11:
                 return;
         }
     }
@@ -200,7 +196,7 @@ public class MainMenu {
 
     public void switchAccount() {
         System.out.println("Choose an account:");
-        printAccounts();
+        accountMenu.performListAccounts(bank);
 
         int selection = getUserSelection(bank.getAccountCount());
         userAccount = bank.getAccount(selection - 1);
