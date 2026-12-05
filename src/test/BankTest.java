@@ -266,6 +266,58 @@ public class BankTest {
             bank.getAccountSummaries().get(0)
         );
     }
+
+    @Test
+    public void testFreezeAccountThroughBank() {
+        BankAccount account = manager.createAccount();
+        manager.freezeAccount(account);
+        assertEquals(true, account.isFrozen());
+    }
+
+    @Test
+    public void testFreezeAndUnfreezeAreLoggedInOrder() {
+        BankAccount account = manager.createAccount();
+        manager.freezeAccount(account);
+        manager.unfreezeAccount(account);
+
+        assertEquals(2, manager.getAdminActivityLog().size());
+        assertEquals("Froze Account 1.", manager.getAdminActivityLog().get(0));
+        assertEquals("Unfroze Account 1.", manager.getAdminActivityLog().get(1));
+        assertEquals(false, account.isFrozen());
+    }
+
+    @Test
+    public void testInvalidFreezeDoesNotCreateLogEntry() {
+        BankAccount account = manager.createAccount();
+        manager.freezeAccount(account);
+        try {
+            manager.freezeAccount(account);
+            fail();
+        } catch (IllegalStateException e) {
+            //do nothing
+        }
+        assertEquals(1, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testInvalidUnfreezeDoesNotCreateLogEntry() {
+        BankAccount account = manager.createAccount();
+        try {
+            manager.unfreezeAccount(account);
+            fail();
+        } catch (IllegalStateException e) {
+            //do nothing
+        }
+        assertEquals(0, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testFreezeLogUsesRenamedAccountName() {
+        BankAccount account = manager.createAccount();
+        account.setAccountName("Savings");
+        manager.freezeAccount(account);
+        assertEquals("Froze Savings.", manager.getAdminActivityLog().get(0));
+    }
     
     //Testing total balance across all accounts
     @Test
