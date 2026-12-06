@@ -68,6 +68,15 @@ public class BankAccount {
     }
 
     public void transferTo(BankAccount other, double amount) {
+        validateTransfer(other, amount);
+
+        balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+        other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
+        transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
+        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
+    }
+
+    private void validateTransfer(BankAccount other, double amount) {
         if (other == null || other == this) {
             throw new IllegalArgumentException("Invalid transfer");
         }
@@ -83,11 +92,6 @@ public class BankAccount {
         if(this.frozen || other.frozen){
             throw new IllegalStateException("One of the accounts is frozen");
         }
-
-        balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
-        other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
-        transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
-        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
 
     public void close() {
