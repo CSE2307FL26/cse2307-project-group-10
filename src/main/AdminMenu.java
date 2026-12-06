@@ -19,13 +19,16 @@ public class AdminMenu {
         this.selectedAccount = bank.getAccount(0);
     }
 
-    public void run() {
+    public BankAccount run(BankAccount currentAccount) {
+        this.selectedAccount = currentAccount;
+
         int choice = -1;
         while (choice != BACK_SELECTION) {
             displayOptions();
             choice = input.readSelection(BACK_SELECTION);
             processChoice(choice);
         }
+        return selectedAccount;
     }
 
     private void displayOptions() {
@@ -44,14 +47,29 @@ public class AdminMenu {
 
     private void processChoice(int choice) {
         switch (choice) {
-            case 1: performCollectFee(); break;
-            case 2: performApplyInterest(); break;
-            case 3: displayActivityLog(); break;
-            case 4: performFreeze(); break;
-            case 5: performUnfreeze(); break;
-            case 6: selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:"); break;
-            case 7: performBatchInterest(); break;
-            default: break;
+            case 1:
+                performCollectFee();
+                break;
+            case 2:
+                performApplyInterest();
+                break;
+            case 3:
+                displayActivityLog();
+                break;
+            case 4:
+                performFreeze();
+                break;
+            case 5:
+                performUnfreeze();
+                break;
+            case 6:
+                selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:");
+                break;
+            case 7:
+                performBatchInterest();
+                break;
+            default:
+                break;
         }
     }
 

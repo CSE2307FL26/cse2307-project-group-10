@@ -191,7 +191,7 @@ public class MainMenu {
             if (role == 1) {
                 runCustomerMenu();
             } else if (role == 2) {
-                adminMenu.run();
+                userAccount = adminMenu.run(userAccount);
             } else {
                 return;
             }
