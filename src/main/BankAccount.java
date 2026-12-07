@@ -148,6 +148,8 @@ public class BankAccount {
             throw new IllegalArgumentException();
         }
         this.balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+
+        transactionHistory.add("Fee collected: -" + amount + ", Balance: " + balance);
     }
 
     public double calculateInterest(double rate) {
@@ -165,8 +167,14 @@ public class BankAccount {
         if (balance < 0) {
             throw new IllegalStateException("Account balance is negative");
         }
+        double interestPaid = calculateInterest(rate);
+        this.balance = BigDecimal.valueOf(balance)
+                .add(BigDecimal.valueOf(interestPaid))
+                .doubleValue();
 
-        this.balance += calculateInterest(rate);
+        if(interestPaid > 0){
+            transactionHistory.add("Interest added: +" + interestPaid + ", Balance: " + balance);
+        }
     }
 
     //Shows what the balance would be after compounding monthlyRate for the given months.

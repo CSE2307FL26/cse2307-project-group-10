@@ -4,6 +4,9 @@ import main.BankAccount;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
+
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
@@ -58,6 +61,14 @@ public class BankAccountTest {
         assertEquals(105, testAccount.getBalance(), 0.01);
     }
 
+    @Test
+    public void testWithdrawFullBalanceAfterInterest(){
+        BankAccount testAccount = new BankAccount();
+        testAccount.deposit(3.30);
+        testAccount.applyInterest(0.05);
+        testAccount.withdraw(3.47); 
+        assertEquals(0.0, testAccount.getBalance());
+    }
     @Test
     public void testNegativeInterest() {
         BankAccount testAccount = new BankAccount();
@@ -130,6 +141,22 @@ public class BankAccountTest {
         assertEquals(2, testAccount.getTransactionHistory().size());
         assertEquals("Deposit: +100.0, Balance: 100.0", testAccount.getTransactionHistory().get(0));
         assertEquals("Deposit: +50.0, Balance: 150.0", testAccount.getTransactionHistory().get(1));
+    }
+
+    @Test
+    public void testTransactionHistoryRecordsDepositFeeAndInterest(){
+        BankAccount account = new BankAccount();
+
+        account.deposit(100);
+        account.collectFee(5);
+        account.applyInterest(0.10);
+
+        assertEquals(List.of(
+                "Deposit: +100.0, Balance: 100.0",
+                "Fee collected: -5.0, Balance: 95.0",
+                "Interest added: +9.5, Balance: 104.5"
+        ), account.getTransactionHistory());
+        assertEquals(104.5, account.getBalance(), 0.01);
     }
 
     @Test
