@@ -7,6 +7,8 @@ import java.math.RoundingMode;
 
 public class BankAccount {
 
+    private static int nextAccountId = 101;
+    private final int accountId;
     private double balance;
     private boolean closed;
     private boolean frozen;
@@ -14,14 +16,19 @@ public class BankAccount {
     private final List<String> transactionHistory = new ArrayList<>();
 
     public BankAccount() {
+        this.accountId = nextAccountId++;
         this.balance = 0;
         this.closed = false;
         this.frozen = false;
         this.accountName = "Unnamed Account";
     }
+    
+    public int getAccountId() {
+        return accountId;
+    }
 
     public String getAccountName() {
-        return accountName;
+        return accountName; 
     }
 
     public void setAccountName(String name) {

@@ -1,6 +1,7 @@
 package main;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class AccountMenu {
 
@@ -19,9 +20,11 @@ public class AccountMenu {
             } else if (account.isFrozen()) {
                 status = " (frozen)";
             }
-            System.out.println((i + 1) + ". " + account.getAccountName() + status);
+            System.out.printf("%d. %s (Account ID: %d)%s%n",
+                    i + 1, account.getAccountName(), account.getAccountId(), status);
         }
     }
+
     public BankAccount chooseAccount(Bank bank, String prompt) {
         System.out.println(prompt);
         printAccounts(bank);
@@ -29,8 +32,64 @@ public class AccountMenu {
         return bank.getAccount(selection - 1);
     }
 
-    public void performRename(Bank bank) {
-        BankAccount account = chooseAccount(bank, "Choose an account to rename:");
+    public BankAccount selectCustomerAccount(Bank bank, int customerId) {
+        List<BankAccount> accounts = bank.getAccountsForCustomer(customerId);
+        if (accounts.isEmpty()) {
+            return offerFirstAccount(bank, customerId);
+        }
+        return chooseOwnedAccount(accounts, "Choose one of your accounts:");
+    }
+
+    BankAccount chooseOwnedAccount(List<BankAccount> accounts, String prompt) {
+        if (accounts.size() == 1) {
+            return accounts.get(0);
+        }
+
+        System.out.println(prompt);
+        for (int i = 0; i < accounts.size(); i++) {
+            BankAccount account = accounts.get(i);
+            System.out.printf("%d. %s (Account ID: %d)%n",
+                    i + 1, account.getAccountName(), account.getAccountId());
+        }
+        int choice = input.readSelection(accounts.size());
+        return accounts.get(choice - 1);
+    }
+
+    BankAccount chooseTransferDestination(Bank bank, int customerId, BankAccount source) {
+        System.out.println("1. Transfer between my accounts");
+        System.out.println("2. Send to another customer");
+        if (input.readSelection(2) == 2) {
+            System.out.print("Enter the recipient's Account ID: ");
+            try {
+                int id = Integer.parseInt(input.readText().trim());
+                return bank.transferRecipients.find(customerId, id);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Please enter a numeric Account ID.");
+            }
+        }
+        List<BankAccount> destinations = bank.getAccountsForCustomer(customerId);
+        destinations.remove(source);
+        if (destinations.isEmpty()) {
+            throw new IllegalArgumentException("You need a second account to transfer between your accounts.");
+        }
+        return chooseOwnedAccount(destinations, "Choose account to transfer TO:");
+    }
+
+    private BankAccount offerFirstAccount(Bank bank, int customerId) {
+        System.out.println("You have no linked accounts.");
+        System.out.println("1. Create your first account");
+        System.out.println("2. Back to role selection");
+        if (input.readSelection(2) == 2) {
+            return null;
+        }
+
+        BankAccount account = bank.createAccountForCustomer(customerId);
+        System.out.println(account.getAccountName() + " created and linked to you.");
+        return account;
+    }
+
+    public void performRename(List<BankAccount> ownedAccounts) {
+        BankAccount account = chooseOwnedAccount(ownedAccounts, "Choose an account to rename:");
         System.out.print("Enter a new account name: ");
         try {
             account.setAccountName(input.readText());

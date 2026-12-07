@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
 
-cd src
-javac main/*.java
-java main.MainMenu
+mkdir -p bin
+javac -d bin src/main/*.java
+java -cp bin main.MainMenu
