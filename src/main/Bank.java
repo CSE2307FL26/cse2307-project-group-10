@@ -1,11 +1,11 @@
 package main;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashMap;
-import java.util.Collections;
 
 public class Bank {
     private final List<BankAccount> accounts = new ArrayList<>();
@@ -153,6 +153,17 @@ public class Bank {
                 applyInterest(account, rate);
             }
         }
+    }
+
+    // Open accounts (including frozen ones) with a balance below the minimum
+    public List<BankAccount> getOpenAccountsBelow(double minimum) {
+        List<BankAccount> lowAccounts = new ArrayList<>();
+        for (BankAccount account : accounts) {
+            if (!account.isClosed() && account.getBalance() < minimum) {
+                lowAccounts.add(account);
+            }
+        }
+        return lowAccounts;
     }
 
     // Adds up the balances of every account
