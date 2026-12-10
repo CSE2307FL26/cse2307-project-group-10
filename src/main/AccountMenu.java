@@ -8,10 +8,12 @@ import java.util.Map;
 public class AccountMenu {
 
     private InputReader input;
+    private PinMenu pinMenu;
     private final Map<BankAccount, SavingsGoal> savingsGoals = new HashMap<>();
 
-    public AccountMenu(InputReader input) {
+    public AccountMenu(InputReader input, PinMenu pinMenu) {
         this.input = input;
+        this.pinMenu = pinMenu;
     }
 
     public void printAccounts(Bank bank) {
@@ -34,13 +36,18 @@ public class AccountMenu {
         int selection = input.readSelection(bank.getAccountCount());
         return bank.getAccount(selection - 1);
     }
-
     public BankAccount selectCustomerAccount(Bank bank, int customerId) {
         List<BankAccount> accounts = bank.getAccountsForCustomer(customerId);
+        BankAccount account;
         if (accounts.isEmpty()) {
-            return offerFirstAccount(bank, customerId);
+            account = offerFirstAccount(bank, customerId);
+        } else {
+            account = chooseOwnedAccount(accounts, "Choose one of your accounts:");
         }
-        return chooseOwnedAccount(accounts, "Choose one of your accounts:");
+        if (account == null || !pinMenu.unlock(account)) {
+            return null;
+        }
+        return account;
     }
 
     BankAccount chooseOwnedAccount(List<BankAccount> accounts, String prompt) {
@@ -57,7 +64,19 @@ public class AccountMenu {
         int choice = input.readSelection(accounts.size());
         return accounts.get(choice - 1);
     }
-
+    // Picks one of the customer's accounts to send money from. Returns null if there is none or the PIN fails.
+    BankAccount chooseTransferSource(Bank bank, int customerId) {
+        List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(customerId);
+        if (ownedAccounts.isEmpty()) {
+            System.out.println("You need an account to transfer money.");
+            return null;
+        }
+        BankAccount source = chooseOwnedAccount(ownedAccounts, "Choose account to transfer FROM:");
+        if (!pinMenu.unlock(source)) {
+            return null;
+        }
+        return source;
+    }
     BankAccount chooseTransferDestination(Bank bank, int customerId, BankAccount source) {
         System.out.println("1. Transfer between my accounts");
         System.out.println("2. Send to another customer");
@@ -93,6 +112,9 @@ public class AccountMenu {
 
     public void performRename(List<BankAccount> ownedAccounts) {
         BankAccount account = chooseOwnedAccount(ownedAccounts, "Choose an account to rename:");
+        if (!pinMenu.unlock(account)) {
+            return;
+        }
         System.out.print("Enter a new account name: ");
         try {
             account.setAccountName(input.readText());
