@@ -103,7 +103,7 @@ public class AccountMenu {
     }
 
     public void performListAccounts(Bank bank) {
-        ArrayList<String> summaries = bank.getAccountSummaries();
+        ArrayList<String> summaries = new AccountReport(bank).getAccountSummaries();
         if (summaries.isEmpty()) {
             System.out.println("No bank accounts available.");
             return;
@@ -182,7 +182,7 @@ public class AccountMenu {
     public void displayAccountsBelowMinimum(Bank bank) {
         System.out.print("Enter the minimum balance: ");
         double minimum = input.readAmount();
-        List<BankAccount> lowAccounts = bank.getOpenAccountsBelow(minimum);
+         List<BankAccount> lowAccounts = new AccountReport(bank).getOpenAccountsBelow(minimum);
         if (lowAccounts.isEmpty()) {
             System.out.printf("No open accounts have a balance below $%.2f.%n", minimum);
             return;
@@ -194,5 +194,15 @@ public class AccountMenu {
                     account.getAccountName(), account.getAccountId(), frozenLabel, account.getBalance());
         }
         System.out.println("Total: " + lowAccounts.size());
+    }
+
+    public void performReopen(Bank bank) {
+        BankAccount account = chooseAccount(bank, "Choose an account to reopen:");
+        try {
+            bank.reopenAccount(account);
+            System.out.println(account.getAccountName() + " has been reopened.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
+        }
     }
 }
