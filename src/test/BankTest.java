@@ -5,11 +5,13 @@ import static org.junit.Assert.fail;
 import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import main.InputReader;
 
 import org.junit.Before;
 import org.junit.Test;
 
 import main.Bank;
+import main.AccountReport;
 import main.BankAccount;
 import main.Customer;
 import main.LoanApplication;
@@ -301,23 +303,23 @@ public class BankTest {
     //Testing typed input is converted to a number
     @Test
     public void testParseWholeNumber(){
-        assertEquals(50, Bank.parseAmount("50"), 0.01);
+        assertEquals(50, InputReader.parseAmount("50"), 0.01);
     }
 
     @Test
     public void testParseDouble(){
-        assertEquals(12.50, Bank.parseAmount("12.50"), 0.01);
+        assertEquals(12.50, InputReader.parseAmount("12.50"), 0.01);
     }
     
     @Test
     public void testParseNumberWithSpaces(){
-        assertEquals(20, Bank.parseAmount("  20  "), 0.01);
+        assertEquals(20, InputReader.parseAmount("  20  "), 0.01);
     }
 
     @Test
     public void testParseLettersAreRejected(){
         try {
-            Bank.parseAmount("abc");
+            InputReader.parseAmount("abc");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -327,7 +329,7 @@ public class BankTest {
     @Test
     public void testParseEmptyInputIsRejected(){
         try {
-            Bank.parseAmount("");
+            InputReader.parseAmount("");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -357,14 +359,14 @@ public class BankTest {
     @Test
     public void testListNoAccounts() {
         Bank bank = new Bank();
-        assertEquals(0, bank.getAccountSummaries().size());
+        assertEquals(0, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
     public void testListOneAccount() {
         Bank bank = new Bank();
         bank.createAccount();
-        assertEquals(1, bank.getAccountSummaries().size());
+        assertEquals(1, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
@@ -373,7 +375,7 @@ public class BankTest {
         bank.createAccount();
         bank.createAccount();
         bank.createAccount();
-        assertEquals(3, bank.getAccountSummaries().size());
+        assertEquals(3, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
@@ -385,7 +387,7 @@ public class BankTest {
         account.deposit(500);
         assertEquals(
             "Account 1\nName: Savings\nBalance: $500.00",
-            bank.getAccountSummaries().get(0)
+             new AccountReport(bank).getAccountSummaries().get(0)
         );
     }
 
@@ -444,21 +446,21 @@ public class BankTest {
     //Testing total balance across all accounts
     @Test
     public void testTotalBalanceNoAccounts(){
-        assertEquals(0, manager.getTotalBalance(), 0.01);
+        assertEquals(0, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceMultipleAccounts(){
         manager.createAccount().deposit(50);
         manager.createAccount().deposit(30);
-        assertEquals(80, manager.getTotalBalance(), 0.01);
+        assertEquals(80, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceIncludesDecimals(){
         manager.createAccount().deposit(10.25);
         manager.createAccount().deposit(5.50);
-        assertEquals(15.75, manager.getTotalBalance(), 0.01);
+        assertEquals(15.75, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
@@ -466,7 +468,7 @@ public class BankTest {
         manager.createAccount().deposit(100);
         BankAccount overdrawn = manager.createAccount();
         manager.collectFee(overdrawn, 20);
-        assertEquals(80, manager.getTotalBalance(), 0.01);
+        assertEquals(80, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
@@ -475,37 +477,37 @@ public class BankTest {
         BankAccount to = manager.createAccount();
         from.deposit(100);
         from.transferTo(to, 40);
-        assertEquals(100, manager.getTotalBalance(), 0.01);
+        assertEquals(100, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceWithClosedAccount(){
         manager.createAccount().deposit(50);
         manager.createAccount().close();
-        assertEquals(50, manager.getTotalBalance(), 0.01);
+        assertEquals(50, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testParseMonthsWholeNumber() {
-        assertEquals(12, Bank.parseMonths("12"));
+        assertEquals(12, InputReader.parseMonths("12"));
     }
 
     @Test
     public void testParseMonthsWithSpaces() {
-        assertEquals(6, Bank.parseMonths("  6  "));
+        assertEquals(6, InputReader.parseMonths("  6  "));
     }
 
     @Test
     public void testParseMonthsEdges() {
-        assertEquals(1, Bank.parseMonths("1"));
-        assertEquals(Bank.MAX_PROJECTION_MONTHS,
-            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS)));
+        assertEquals(1, InputReader.parseMonths("1"));
+        assertEquals(InputReader.MAX_PROJECTION_MONTHS,
+            InputReader.parseMonths(String.valueOf(InputReader.MAX_PROJECTION_MONTHS)));
     }
 
     @Test
     public void testParseMonthsZeroIsRejected() {
         try {
-            Bank.parseMonths("0");
+            InputReader.parseMonths("0");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -515,7 +517,7 @@ public class BankTest {
     @Test
     public void testParseMonthsTooManyIsRejected() {
         try {
-            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS + 1));
+            InputReader.parseMonths(String.valueOf(InputReader.MAX_PROJECTION_MONTHS + 1));
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -525,13 +527,13 @@ public class BankTest {
     @Test
     public void testParseMonthsLettersAndDecimalsAreRejected() {
         try {
-            Bank.parseMonths("abc");
+            InputReader.parseMonths("abc");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
         }
         try {
-            Bank.parseMonths("2.5");
+            InputReader.parseMonths("2.5");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -542,8 +544,8 @@ public class BankTest {
         Bank bank = new Bank();
         bank.createAccount().close();
         bank.createAccount();
-        assertTrue(bank.getAccountSummaries().get(0).contains("(closed)"));
-        assertFalse(bank.getAccountSummaries().get(1).contains("(closed)"));
+        assertTrue(new AccountReport(bank).getAccountSummaries().get(0).contains("(closed)"));
+        assertFalse(new AccountReport(bank).getAccountSummaries().get(1).contains("(closed)"));
     }
     @Test
     public void testFeeWithDecimalsIsExact() {
@@ -551,5 +553,93 @@ public class BankTest {
         account.deposit(0.30);
         account.collectFee(0.10);
         assertEquals(0.20, account.getBalance(), 0.0);
+    }
+
+    //Testing the list of open accounts below a minimum balance
+    @Test
+    public void testBelowMinimumNoAccounts() {
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumFindsLowAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().deposit(150);
+        manager.createAccount().deposit(50);
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(100);
+        assertEquals(2, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+        assertEquals("Account 3", low.get(1).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesExactAmount() {
+        manager.createAccount().deposit(100);
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesDecimals() {
+        manager.createAccount().deposit(99.99);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesClosedAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().close();
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(100);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesFrozenAccounts() {
+        BankAccount account = manager.createAccount();
+        account.deposit(20);
+        manager.freezeAccount(account);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesNegativeBalances() {
+        BankAccount account = manager.createAccount();
+        manager.collectFee(account, 20);
+        manager.createAccount().deposit(10);
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(0);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
+
+    //Testing admins reopening closed accounts
+    @Test
+    public void testReopenIsLogged() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        manager.reopenAccount(account);
+        assertEquals(false, account.isClosed());
+        assertEquals(1, manager.getAdminActivityLog().size());
+        assertEquals("Reopened Account 1.", manager.getAdminActivityLog().get(0));
+    }
+
+    @Test
+    public void testInvalidReopenDoesNotCreateLogEntry() {
+        BankAccount account = manager.createAccount();
+        try {
+            manager.reopenAccount(account);
+            fail();
+        } catch (IllegalStateException e) {
+            //do nothing, test passes
+        }
+        assertEquals(0, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testReopenedAccountCountsAsOpen() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+        manager.reopenAccount(account);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
     }
 }

@@ -6,7 +6,7 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 14;
+    private static final int EXIT_SELECTION = 15;
     private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private BankAccount userAccount;
@@ -14,13 +14,15 @@ public class MainMenu {
     private Bank bank;
     private InputReader input;
     private AccountMenu accountMenu;
+    private PinMenu pinMenu;
     private AdminMenu adminMenu;
 
     public MainMenu() {
         this.bank = new Bank();
         this.userAccount = bank.createAccount();
         this.input = new InputReader(new Scanner(System.in));
-        this.accountMenu = new AccountMenu(input);
+        this.pinMenu = new PinMenu(input, new PinRegistry());
+        this.accountMenu = new AccountMenu(input, pinMenu);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -39,8 +41,9 @@ public class MainMenu {
         System.out.println("9. Rename account");
         System.out.println("10. Project future balance");
         System.out.println("11. Savings goal");
-        System.out.println("12. Apply for a loan on the current account");
-        System.out.println("13. Repay a loan on the current account");
+        System.out.println("12. Deposit foreign currency");
+        System.out.println("13. Apply for a loan on the current account");
+        System.out.println("14. Repay a loan on the current account");
         System.out.println(EXIT_SELECTION + ". Back to role selection");
     }
 
@@ -65,8 +68,9 @@ public class MainMenu {
             case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
             case 10: performProjectBalance(); break;
             case 11: accountMenu.performSavingsGoal(userAccount); break;
-            case 12: accountMenu.applyForLoan(bank.loans, currentCustomerId, userAccount); break;
-            case 13: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 12: accountMenu.performForeignDeposit(userAccount); break;
+            case 13: accountMenu.applyForLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
             default: break;
         }
     }
@@ -98,12 +102,10 @@ public class MainMenu {
     }
 
     public void performTransfer() {
-        List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(currentCustomerId);
-        if (ownedAccounts.isEmpty()) {
-            System.out.println("You need an account to transfer money.");
+        BankAccount source = accountMenu.chooseTransferSource(bank, currentCustomerId);
+        if (source == null) {
             return;
         }
-        BankAccount source = accountMenu.chooseOwnedAccount(ownedAccounts, "Choose account to transfer FROM:");
         try {
             BankAccount destination = accountMenu.chooseTransferDestination(bank, currentCustomerId, source);
             System.out.println("How much would you like to transfer?");
@@ -147,6 +149,7 @@ public class MainMenu {
 
     public void createAdditionalAccount() {
         userAccount = bank.createAccountForCustomer(currentCustomerId);
+        pinMenu.unlock(userAccount);
         System.out.println(userAccount.getAccountName() + " created and selected.");
     }
 
@@ -196,8 +199,9 @@ public class MainMenu {
     }
 
     private void printProjection(double monthlyRate, int months) {
-        double projected = userAccount.projectBalance(monthlyRate, months);
-        double interest = userAccount.projectInterest(monthlyRate, months);
+        BalanceProjection projection = new BalanceProjection(userAccount);
+        double projected = projection.projectBalance(monthlyRate, months);
+        double interest = projection.projectInterest(monthlyRate, months);
         System.out.println("Projection for " + userAccount.getAccountName() + ":");
         System.out.printf("  Current balance:   $%.2f%n", userAccount.getBalance());
         System.out.printf("  After %d month(s): $%.2f%n", months, projected);
@@ -205,6 +209,7 @@ public class MainMenu {
     }
 
     private boolean startCustomerSession() {
+        pinMenu.lockAll();
         System.out.println("1. Existing customer");
         System.out.println("2. New customer");
         System.out.println("3. Back to role selection");
@@ -229,6 +234,7 @@ public class MainMenu {
 
             System.out.printf("Welcome, %s! Your customer ID is %d.%n",
                     customer.getName(), currentCustomerId);
+            pinMenu.unlock(userAccount);
             System.out.printf("%s is ready to use.%n", userAccount.getAccountName());
             return true;
         } catch (IllegalArgumentException e) {
