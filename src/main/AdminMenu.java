@@ -1,11 +1,12 @@
 package main;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
 
-    private static final int BACK_SELECTION = 8;
+    private static final int BACK_SELECTION = 11;
 
     private Bank bank;
     private InputReader input;
@@ -34,7 +35,8 @@ public class AdminMenu {
     private void displayOptions() {
         String frozenLabel = selectedAccount.isFrozen() ? " (frozen)" : "";
         System.out.println("Admin Menu");
-        System.out.println("Account: " + selectedAccount.getAccountName() + frozenLabel);
+        System.out.printf("Account: %s (Account ID: %d)%s%n",
+                selectedAccount.getAccountName(), selectedAccount.getAccountId(), frozenLabel);
         System.out.println("1. Collect a fee");
         System.out.println("2. Apply interest");
         System.out.println("3. View activity log");
@@ -42,34 +44,104 @@ public class AdminMenu {
         System.out.println("5. Unfreeze account");
         System.out.println("6. Switch account");
         System.out.println("7. Batch interest payments");
-        System.out.println("8. Back to role selection");
+        System.out.println("8. Create customer profile");
+        System.out.println("9. Link an unassigned account to a customer");
+        System.out.println("10. View accounts for a customer");
+        System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
     private void processChoice(int choice) {
         switch (choice) {
-            case 1:
-                performCollectFee();
-                break;
-            case 2:
-                performApplyInterest();
-                break;
-            case 3:
-                displayActivityLog();
-                break;
-            case 4:
-                performFreeze();
-                break;
-            case 5:
-                performUnfreeze();
-                break;
-            case 6:
-                selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:");
-                break;
-            case 7:
-                performBatchInterest();
-                break;
-            default:
-                break;
+            case 1: performCollectFee(); break;
+            case 2: performApplyInterest(); break;
+            case 3: displayActivityLog(); break;
+            case 4: performFreeze(); break;
+            case 5: performUnfreeze(); break;
+            case 6: selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:"); break;
+            case 7: performBatchInterest(); break;
+            case 8: performCreateCustomerProfile(); break;
+            case 9: performLinkAccountToCustomer(); break;
+            case 10: displayCustomerAccounts(); break;
+        }
+    }
+
+    private void performCreateCustomerProfile() {
+        System.out.print("Enter the customer's name: ");
+        String name = input.readText().trim();
+        try {
+            Customer customer = bank.createCustomer(name);
+            System.out.printf("Created customer %s (ID: %d)%n", customer.getName(), customer.getId());
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private void performLinkAccountToCustomer() {
+        BankAccount account = chooseUnassignedAccount();
+        if (account == null) {
+            return;
+        }
+        System.out.print("Enter the customer ID: ");
+
+        try {
+            int customerId = Integer.parseInt(input.readText().trim());
+            bank.linkAccountToCustomer(customerId, account);
+            System.out.printf("Linked %s to customer ID %d%n", account.getAccountName(), customerId);
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid customer ID format.");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private BankAccount chooseUnassignedAccount() {
+        List<BankAccount> available = new ArrayList<>();
+        for (int i = 0; i < bank.getAccountCount(); i++) {
+            BankAccount account = bank.getAccount(i);
+            if (!bank.linkedAccounts.contains(account)) {
+                available.add(account);
+                System.out.printf("%d. %s (Account ID: %d)%n",
+                        available.size(), account.getAccountName(), account.getAccountId());
+            }
+        }
+        if (available.isEmpty()) {
+            System.out.println("No unassigned accounts.");
+            return null;
+        }
+        int choice = input.readSelection(available.size());
+        return available.get(choice - 1);
+    }
+
+    private void displayCustomerAccounts() {
+        if (bank.registeredCustomers.isEmpty()) {
+            System.out.println("No customers have registered yet.");
+            return;
+        }
+        for (Customer customer : bank.registeredCustomers) {
+            System.out.printf("Customer ID %d: %s%n", customer.getId(), customer.getName());
+        }
+        System.out.print("Enter the customer ID (or 0 to go back): ");
+        try {
+            int id = Integer.parseInt(input.readText().trim());
+            if (id != 0) {
+                printCustomerAccounts(bank.findCustomerById(id));
+            }
+        } catch (NumberFormatException e) {
+            System.out.println("Invalid customer ID format.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
+    private void printCustomerAccounts(Customer customer) {
+        System.out.printf("Accounts for %s (Customer ID: %d):%n", customer.getName(), customer.getId());
+        List<BankAccount> accounts = bank.getAccountsForCustomer(customer.getId());
+        if (accounts.isEmpty()) {
+            System.out.println("This customer has no linked accounts.");
+            return;
+        }
+        for (BankAccount account : accounts) {
+            System.out.printf("%s (Account ID: %d)%n", account.getAccountName(), account.getAccountId());
         }
     }
 

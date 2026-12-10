@@ -11,7 +11,8 @@ import org.junit.Test;
 
 import main.Bank;
 import main.BankAccount;
-
+import main.Customer;
+import java.util.List;
 
 public class BankTest {
 
@@ -142,6 +143,30 @@ public class BankTest {
         BankAccount account = manager.createAccount();
         assertEquals(1, manager.getAccountCount());
         assertEquals(0, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testCustomerWithSameNameHaveSeparateAccounts(){
+        Customer firstAlex = manager.createCustomer("Alex");
+        Customer secondAlex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccount();
+
+        manager.linkAccountToCustomer(secondAlex.getId(), account);
+        assertTrue(manager.getAccountsForCustomer(firstAlex.getId()).isEmpty());
+        assertEquals(List.of(account), manager.getAccountsForCustomer(secondAlex.getId()));
+    }
+
+    @Test
+    public void testNewAccountsAreAutomaticallyLinkedToTheirCustomer(){
+        Customer alex = manager.createCustomer("Alex");
+        Customer sam = manager.createCustomer("Sam");
+
+        BankAccount alexFirst = manager.createAccountForCustomer(alex.getId());
+        BankAccount alexSecond = manager.createAccountForCustomer(alex.getId());
+        BankAccount samFirst = manager.createAccountForCustomer(sam.getId());
+
+        assertEquals(List.of(alexFirst, alexSecond), manager.getAccountsForCustomer(alex.getId()));
+        assertEquals(List.of(samFirst), manager.getAccountsForCustomer(sam.getId()));
     }
 
     @Test

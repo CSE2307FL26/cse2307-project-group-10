@@ -1,5 +1,6 @@
 package main;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Scanner;
 
@@ -9,6 +10,7 @@ public class MainMenu {
     private static final int MAX_SELECTION = 12;
 
     private BankAccount userAccount;
+    private int currentCustomerId;
     private Bank bank;
     private InputReader input;
     private AccountMenu accountMenu;
@@ -24,7 +26,8 @@ public class MainMenu {
 
     public void displayOptions() {
         System.out.println("Welcome to the 237 Bank App!");
-        System.out.println("Current account: " + userAccount.getAccountName());
+        System.out.printf("Current account: %s (Account ID: %d)%n",
+                userAccount.getAccountName(), userAccount.getAccountId());
         System.out.println("1. Make a deposit");
         System.out.println("2. View transaction history");
         System.out.println("3. Create a new account");
@@ -57,7 +60,7 @@ public class MainMenu {
             case 6: performCheckBalance(); break;
             case 7: performTransfer(); break;
             case 8: performClose(); break;
-            case 9: accountMenu.performRename(bank); break;
+            case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
             case 10: performProjectBalance(); break;
             case 11: accountMenu.performSavingsGoal(userAccount); break;
             default: break;
@@ -91,18 +94,20 @@ public class MainMenu {
     }
 
     public void performTransfer() {
-        if (bank.getAccountCount() < 2) {
-            System.out.println("You need at least two accounts");
+        List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(currentCustomerId);
+        if (ownedAccounts.isEmpty()) {
+            System.out.println("You need an account to transfer money.");
             return;
         }
-        BankAccount source = accountMenu.chooseAccount(bank, "Choose account to transfer FROM:");
-        BankAccount destination = accountMenu.chooseAccount(bank, "Choose account to transfer TO:");
-        System.out.println("How much would you like to transfer?");
-        double amount = input.readAmount();
+        BankAccount source = accountMenu.chooseOwnedAccount(ownedAccounts, "Choose account to transfer FROM:");
         try {
+            BankAccount destination = accountMenu.chooseTransferDestination(bank, currentCustomerId, source);
+            System.out.println("How much would you like to transfer?");
+            double amount = input.readAmount();
             source.transferTo(destination, amount);
-            System.out.printf("Transferred $%.2f from %s to %s%n",
-                    amount, source.getAccountName(), destination.getAccountName());
+            System.out.printf("Transferred $%.2f from %s (Account ID: %d) to %s (Account ID: %d)%n", amount,
+                    source.getAccountName(), source.getAccountId(), destination.getAccountName(),
+                    destination.getAccountId());
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage());
         } catch (IllegalStateException e) {
@@ -111,11 +116,17 @@ public class MainMenu {
     }
 
     public void performCheckBalance() {
-        for (int i = 0; i < bank.getAccountCount(); i++) {
-            BankAccount account = bank.getAccount(i);
-            System.out.printf("%d. %s: $%.2f%n", i + 1, account.getAccountName(), account.getBalance());
+        List<BankAccount> accounts = bank.getAccountsForCustomer(currentCustomerId);
+        BigDecimal total = BigDecimal.ZERO;
+
+        for (int i = 0; i < accounts.size(); i++) {
+            BankAccount account = accounts.get(i);
+            double balance = account.getBalance();
+            System.out.printf("%d. %s: $%.2f%n", i + 1, account.getAccountName(), balance);
+            total = total.add(BigDecimal.valueOf(balance));
         }
-        System.out.printf("Total balance: $%.2f%n", bank.getTotalBalance());
+
+        System.out.printf("Total balance: $%.2f%n", total);
     }
 
     public void displayTransactionHistory() {
@@ -131,15 +142,16 @@ public class MainMenu {
     }
 
     public void createAdditionalAccount() {
-        userAccount = bank.createAccount();
+        userAccount = bank.createAccountForCustomer(currentCustomerId);
         System.out.println(userAccount.getAccountName() + " created and selected.");
     }
 
     public void switchAccount() {
-        accountMenu.performListAccounts(bank);
-        int selection = input.readSelection(bank.getAccountCount());
-        userAccount = bank.getAccount(selection - 1);
-        System.out.println("Selected " + userAccount.getAccountName());
+        BankAccount selected = accountMenu.selectCustomerAccount(bank, currentCustomerId);
+        if (selected != null) {
+            userAccount = selected;
+            System.out.println("Selected " + userAccount.getAccountName());
+        }
     }
 
     public void performClose() {
@@ -178,7 +190,65 @@ public class MainMenu {
         System.out.printf("  Interest earned:   $%.2f%n", interest);
     }
 
+    private boolean startCustomerSession() {
+        System.out.println("1. Existing customer");
+        System.out.println("2. New customer");
+        System.out.println("3. Back to role selection");
+
+        int choice = input.readSelection(3);
+        if (choice == 1) {
+            return selectCustomerForSession();
+        }
+        if (choice == 2) {
+            return registerCustomer();
+        }
+        return false;
+    }
+
+    private boolean registerCustomer() {
+        System.out.print("Enter your name: ");
+        String name = input.readText().trim();
+        try {
+            Customer customer = bank.createCustomer(name);
+            userAccount = bank.createAccountForCustomer(customer.getId());
+            currentCustomerId = customer.getId();
+
+            System.out.printf("Welcome, %s! Your customer ID is %d.%n",
+                    customer.getName(), currentCustomerId);
+            System.out.printf("%s is ready to use.%n", userAccount.getAccountName());
+            return true;
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean selectCustomerForSession() {
+        while (true) {
+            System.out.print("Enter your customer ID (or 0 to go back): ");
+            String text = input.readText().trim();
+            if (text.equals("0"))
+                return false;
+            try {
+                int id = Integer.parseInt(text);
+                BankAccount account = accountMenu.selectCustomerAccount(bank, id);
+                if (account == null)
+                    return false;
+                currentCustomerId = id;
+                userAccount = account;
+                return true;
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a numeric customer ID.");
+            } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+
     private void runCustomerMenu() {
+        if (!startCustomerSession()) {
+            return;
+        }
         int selection = -1;
         while (selection != EXIT_SELECTION) {
             displayOptions();
