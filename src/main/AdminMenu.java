@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-    private static final int BACK_SELECTION = 12;
+    private static final int BACK_SELECTION = 13;
 
     private Bank bank;
     private InputReader input;
@@ -46,7 +46,8 @@ public class AdminMenu {
         System.out.println("8. Create customer profile");
         System.out.println("9. Link an unassigned account to a customer");
         System.out.println("10. View accounts for a customer");
-        System.out.println("11. Set withdrawal limit");     
+        System.out.println("11. Set withdrawal limit");
+        System.out.println("12. Batch fee collection");      
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -63,6 +64,7 @@ public class AdminMenu {
             case 9: performLinkAccountToCustomer(); break;
             case 10: displayCustomerAccounts(); break;
             case 11: performSetWithdrawalLimit(); break;
+            case 12: performBatchFee(); break;
             default: break;
         }
     }
@@ -271,6 +273,55 @@ public class AdminMenu {
             }
         }
         System.out.printf("Total interest to pay: $%.2f%n", total);
+    }
+
+    private void performBatchFee() {
+        System.out.print("Enter the fee to charge every open account: ");
+        double fee = input.readAmount();
+        try {
+            double total = bank.previewTotalFees(fee);
+            int count = bank.countOpenAccounts();
+            if (count == 0) {
+                System.out.println("No open accounts to charge. No fees were collected.");
+                return;
+            }
+            printFeePreview(fee, total, count);
+            if (confirmFees()) {
+                bank.applyBatchFee(fee);
+                System.out.printf("Collected $%.2f from %d account(s).%n", total, count);
+            }
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage() + ". No fees were collected.");
+        }
+    }
+
+    private void printFeePreview(double fee, double total, int count) {
+        System.out.println("Balances after the fee:");
+        for (int i = 0; i < bank.getAccountCount(); i++) {
+            BankAccount account = bank.getAccount(i);
+            if (!account.isClosed()) {
+                double after = BigDecimal.valueOf(account.getBalance())
+                        .subtract(BigDecimal.valueOf(fee)).doubleValue();
+                System.out.printf("%s (Account ID: %d): %s -> %s%n", account.getAccountName(),
+                        account.getAccountId(), money(account.getBalance()), money(after));
+            }
+        }
+        System.out.printf("Total fees to collect: $%.2f from %d account(s)%n", total, count);
+    }
+
+    private boolean confirmFees() {
+        System.out.println("1. Confirm fees");
+        System.out.println("2. Cancel");
+        if (input.readSelection(2) == 2) {
+            System.out.println("Cancelled. No fees were collected.");
+            return false;
+        }
+        return true;
+    }
+
+    // Shows negative balances as -$5.00 instead of $-5.00
+    private static String money(double amount) {
+        return (amount < 0 ? "-$" : "$") + String.format("%.2f", Math.abs(amount));
     }
 
     private boolean confirmPayment() {

@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.Collections;
+import java.math.BigDecimal;
 
 public class Bank {
     private final List<BankAccount> accounts = new ArrayList<>();
@@ -152,6 +153,47 @@ public class Bank {
             if (!account.isClosed() && account.getBalance() > 0) {
                 applyInterest(account, rate);
             }
+        }
+    }
+
+    // Batch fee collection: the total that charging this fee to every open account would collect
+    public double previewTotalFees(double fee) {
+        validateBatchFee(fee);
+        return BigDecimal.valueOf(fee)
+                .multiply(BigDecimal.valueOf(countOpenAccounts()))
+                .doubleValue();
+    }
+
+    // Charges the fee to every open account and logs each charge. Returns how many accounts were charged
+    public int applyBatchFee(double fee) {
+        validateBatchFee(fee);
+        int charged = 0;
+        for (BankAccount account : accounts) {
+            if (!account.isClosed()) {
+                collectFee(account, fee);
+                charged++;
+            }
+        }
+        return charged;
+    }
+
+    public int countOpenAccounts() {
+        int open = 0;
+        for (BankAccount account : accounts) {
+            if (!account.isClosed()) {
+                open++;
+            }
+        }
+        return open;
+    }
+
+    //an invalid fee never charges some accounts and not others
+    private static void validateBatchFee(double fee) {
+        if (!Double.isFinite(fee) || fee <= 0) {
+            throw new IllegalArgumentException("Fee must be more than $0.00");
+        }
+        if (BigDecimal.valueOf(fee).stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Fee must be in whole cents");
         }
     }
 
