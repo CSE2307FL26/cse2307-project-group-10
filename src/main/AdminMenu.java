@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-    private static final int BACK_SELECTION = 14;
+private static final int BACK_SELECTION = 15;
 
     private Bank bank;
     private InputReader input;
@@ -49,6 +49,7 @@ public class AdminMenu {
         System.out.println("11. Set withdrawal limit");     
         System.out.println("12. View accounts below a minimum balance");
         System.out.println("13. Reopen a closed account");
+        System.out.println("14. Review pending loan applications");
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -67,7 +68,48 @@ public class AdminMenu {
             case 11: performSetWithdrawalLimit(); break;
             case 12: accountMenu.displayAccountsBelowMinimum(bank); break;
             case 13: accountMenu.performReopen(bank); break;
+            case 14: reviewPendingLoans(); break;
             default: break;
+        }
+    }
+
+    private void reviewPendingLoans() {
+        List<LoanApplication> pending = bank.loans.getPendingApplications();
+        if (pending.isEmpty()) {
+            System.out.println("No pending loan applications.");
+            return;
+        }
+        LoanApplication selected = choosePendingLoan(pending);
+        if (selected != null) {
+            approveSelectedLoan(selected);
+        }
+    }
+
+    private LoanApplication choosePendingLoan(List<LoanApplication> pending) {
+        System.out.println("Pending loan applications:");
+        for (int i = 0; i < pending.size(); i++) {
+            LoanApplication loan = pending.get(i);
+            System.out.printf("%d. Customer ID %d | Account ID %d | $%.2f%n",
+                    i + 1, loan.getCustomerId(), loan.getAccountId(), loan.getAmount());
+        }
+        int back = pending.size() + 1;
+        System.out.println(back + ". Back to Admin Menu");
+        int choice = input.readSelection(back);
+        return choice == back ? null : pending.get(choice - 1);
+    }
+
+    private void approveSelectedLoan(LoanApplication loan) {
+        System.out.printf("Approve $%.2f for customer ID %d, account ID %d?%n",
+                loan.getAmount(), loan.getCustomerId(), loan.getAccountId());
+        if (!confirmPayment()) {
+            return;
+        }
+        try {
+            bank.loans.approve(loan);
+            System.out.printf("Loan approved. $%.2f paid to account ID %d.%n",
+                    loan.getAmount(), loan.getAccountId());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Loan was not approved.");
         }
     }
   
@@ -188,10 +230,6 @@ public class AdminMenu {
         }
     }
 
-    private double readRate() {
-        return BigDecimal.valueOf(input.readAmount()).movePointLeft(2).doubleValue();
-    }
-
     private void performCollectFee() {
         System.out.print("Enter the fee amount to collect: ");
         double feeAmount = input.readAmount();
@@ -207,7 +245,7 @@ public class AdminMenu {
 
     private void performApplyInterest() {
         System.out.print("Enter the interest rate as a percent (e.g. 5 for 5%): ");
-        double rate = readRate();
+        double rate = input.readRate();
         try {
             bank.applyInterest(selectedAccount, rate);
             System.out.printf("Interest added. New balance: $%.2f%n", selectedAccount.getBalance());
@@ -249,7 +287,7 @@ public class AdminMenu {
 
     private void performBatchInterest() {
         System.out.println("Enter the interest rate as a percent: ");
-        double rate = readRate();
+        double rate = input.readRate();
         try {
             double total = bank.previewTotalInterest(rate);
             if (total == 0) {

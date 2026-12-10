@@ -14,6 +14,7 @@ import main.Bank;
 import main.AccountReport;
 import main.BankAccount;
 import main.Customer;
+import main.LoanApplication;
 import java.util.List;
 
 public class BankTest {
@@ -23,6 +24,102 @@ public class BankTest {
     @Before
     public void setUp(){
         manager = new Bank();
+    }
+
+    @Test
+    public void testLoanSubmissionAndLeavesBalanceUnchanged(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        assertTrue(manager.loans.getPendingApplications().isEmpty());
+
+        manager.loans.submit(alex.getId(),account, 300.00);
+
+        List<LoanApplication> pending = manager.loans.getPendingApplications();
+        assertEquals(1, pending.size());
+        LoanApplication application = pending.get(0);
+        assertEquals(alex.getId(), application.getCustomerId());
+        assertEquals(account.getAccountId(), application.getAccountId());
+        assertEquals(300.00, application.getAmount(), 0.01);
+        assertEquals(LoanApplication.Status.PENDING, application.getStatus());
+        assertEquals(0.00, application.getRemainingPrincipal(), 0.001);
+        assertEquals(50.00, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testLoanApprovalPaysOnce(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        LoanApplication loan = manager.loans.submit(alex.getId(),account, 300.00);
+
+        manager.loans.approve(loan);
+
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+        assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(350.00, account.getBalance(), 0.01);
+        assertTrue(manager.loans.getPendingApplications().isEmpty());
+        assertThrows(IllegalStateException.class, () -> {
+            manager.loans.approve(loan);
+        });
+        assertEquals(350.00, account.getBalance(), 0.01);
+    }
+
+    @Test 
+    public void testCustomerRepaysLoanInTwoInstallments(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        LoanApplication loan = manager.loans.submit(alex.getId(), account, 300.00);
+        manager.loans.approve(loan);
+
+        manager.loans.repay(alex.getId(), loan, 100.00);
+        assertEquals(250.00, account.getBalance(), 0.001);
+        assertEquals(200.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+
+        manager.loans.repay(alex.getId(), loan, 200.00);
+
+        assertEquals(50.00, account.getBalance(), 0.001);
+        assertEquals(0.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.REPAID, loan.getStatus());
+    }
+
+    @Test 
+    public void testCustomerCannotRepayAnotherAlexsLoan(){
+        Customer borrower = manager.createCustomer("Alex");
+        Customer otherAlex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(borrower.getId());
+        BankAccount otherAccount = manager.createAccountForCustomer(otherAlex.getId());
+        account.deposit(50.00);
+        otherAccount.deposit(150.00);
+        LoanApplication loan = manager.loans.submit(borrower.getId(), account, 300.00);
+        manager.loans.approve(loan);
+
+        assertThrows(IllegalArgumentException.class,() -> manager.loans.repay(otherAlex.getId(), loan, 100.00));
+        assertEquals(350.00, account.getBalance(), 0.001);
+        assertEquals(150.00, otherAccount.getBalance(), 0.001);
+        assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+    }
+
+    @Test 
+    public void testRepayableLoansForSelectedCustomerAndAccount(){
+        int alexId = manager.createCustomer("Alex").getId();
+        int otherAlexId = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(alexId);
+        BankAccount secondAccount = manager.createAccountForCustomer(alexId);
+        int accountId = account.getAccountId();
+        LoanApplication loan = manager.loans.submit(alexId, account, 300.00);
+
+        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
+        manager.loans.approve(loan);
+         assertEquals(List.of(loan), manager.loans.getRepayableLoans(alexId, accountId));
+        assertTrue(manager.loans.getRepayableLoans(alexId, secondAccount.getAccountId()).isEmpty());
+        assertTrue(manager.loans.getRepayableLoans(otherAlexId, accountId).isEmpty());
+
+        manager.loans.repay(alexId, loan, 300.00);
+        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
     }
 
     @Test

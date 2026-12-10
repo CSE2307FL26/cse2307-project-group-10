@@ -1,5 +1,6 @@
 package main;
 
+import java.math.BigDecimal;
 import java.util.Scanner;
 
 public class InputReader {
@@ -31,6 +32,10 @@ public class InputReader {
                 System.out.print("Please enter a valid number: ");
             }
         }
+    }
+
+     public double readRate() {
+        return BigDecimal.valueOf(readAmount()).movePointLeft(2).doubleValue();
     }
 
     public int readMonths() {

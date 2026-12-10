@@ -15,6 +15,7 @@ public class Bank {
     private final Map<BankAccount, Customer> accountOwners = new HashMap<>();
     final Set<BankAccount> linkedAccounts = Collections.unmodifiableSet(accountOwners.keySet());
     final TransferRecipients transferRecipients = new TransferRecipients(accountOwners);
+    public final LoanRegister loans = new LoanRegister(accountOwners);
     private int nextCustomerId = 1;
 
     public void collectFee(BankAccount account, double fee) {

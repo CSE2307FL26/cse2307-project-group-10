@@ -137,6 +137,53 @@ public class AccountMenu {
         }
         System.out.println("Total Accounts: " + summaries.size());
     }
+
+    void applyForLoan(LoanRegister loans, int customerId, BankAccount account){
+        System.out.printf("Loan amount for %s (Account ID: %d): ", account.getAccountName(), account.getAccountId());
+        try{
+            LoanApplication application = loans.submit(customerId, account, input.readAmount());
+            System.out.printf("Loan application submitted for $%.2f. Status: %s%n",
+                    application.getAmount(), application.getStatus());
+        } catch (IllegalArgumentException | IllegalStateException e){
+            System.out.println(e.getMessage());
+        }
+    }
+
+    void repayLoan(LoanRegister loans, int customerId, BankAccount account){
+        List<LoanApplication> repayable = loans.getRepayableLoans(customerId, account.getAccountId());
+        LoanApplication loan = chooseLoanToRepay(repayable);
+        if(loan == null){
+            return;
+        }
+        System.out.print("Enter the payment amount: ");
+        double amount = input.readAmount();
+        try{
+            loans.repay(customerId, loan, amount);
+             System.out.printf("Paid $%.2f. Remaining: $%.2f. Status: %s%n",
+                    amount, loan.getRemainingPrincipal(), loan.getStatus());
+        } catch(IllegalArgumentException | IllegalStateException e){
+            System.out.println(e.getMessage() == null ? "Insufficient funds." : e.getMessage());
+        }
+    }
+
+    private LoanApplication chooseLoanToRepay(List<LoanApplication> loans){
+        if(loans.isEmpty()){
+            System.out.println("No loans to repay on this account");
+            return null;
+        }
+
+        System.out.println("Choose a loan to repay: ");
+        for(int i = 0; i < loans.size(); i++){
+            LoanApplication loan = loans.get(i);
+            System.out.printf("%d. Original: $%.2f | Remaining: $%.2f%n",
+                    i + 1, loan.getAmount(), loan.getRemainingPrincipal());
+        }
+        int back = loans.size() + 1;
+        System.out.println(back + ". Back to Customer Menu");
+        int choice = input.readSelection(back);
+        return choice == back ? null : loans.get(choice - 1);
+    }
+
     public void performSavingsGoal(BankAccount account) {
         if (account.isClosed()) {
             System.out.println("Account is closed. Savings goals are only for open accounts.");
