@@ -159,42 +159,4 @@ public class Bank {
             }
         }
     }
-
-    // Open accounts (including frozen ones) with a balance below the minimum
-    public List<BankAccount> getOpenAccountsBelow(double minimum) {
-        List<BankAccount> lowAccounts = new ArrayList<>();
-        for (BankAccount account : accounts) {
-            if (!account.isClosed() && account.getBalance() < minimum) {
-                lowAccounts.add(account);
-            }
-        }
-        return lowAccounts;
-    }
-
-    // Adds up the balances of every account
-    public double getTotalBalance() {
-        double total = 0;
-        for (BankAccount account : accounts) {
-            total += account.getBalance();
-        }
-        return total;
-    }
-
-    public ArrayList<String> getAccountSummaries() {
-        ArrayList<String> summaries = new ArrayList<>();
-
-        for (int i = 0; i < getAccountCount(); i++) {
-            BankAccount account = getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
-
-            String summary = "Account " + (i + 1) + status
-                    + "\nName: " + account.getAccountName()
-                    + "\nBalance: $" + String.format("%.2f",
-                            account.getBalance());
-
-            summaries.add(summary);
-        }
-
-        return summaries;
-    }
 }
