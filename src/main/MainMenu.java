@@ -14,13 +14,15 @@ public class MainMenu {
     private Bank bank;
     private InputReader input;
     private AccountMenu accountMenu;
+    private PinMenu pinMenu;
     private AdminMenu adminMenu;
 
     public MainMenu() {
         this.bank = new Bank();
         this.userAccount = bank.createAccount();
         this.input = new InputReader(new Scanner(System.in));
-        this.accountMenu = new AccountMenu(input);
+        this.pinMenu = new PinMenu(input, new PinRegistry());
+        this.accountMenu = new AccountMenu(input, pinMenu);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -96,12 +98,10 @@ public class MainMenu {
     }
 
     public void performTransfer() {
-        List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(currentCustomerId);
-        if (ownedAccounts.isEmpty()) {
-            System.out.println("You need an account to transfer money.");
+        BankAccount source = accountMenu.chooseTransferSource(bank, currentCustomerId);
+        if (source == null) {
             return;
         }
-        BankAccount source = accountMenu.chooseOwnedAccount(ownedAccounts, "Choose account to transfer FROM:");
         try {
             BankAccount destination = accountMenu.chooseTransferDestination(bank, currentCustomerId, source);
             System.out.println("How much would you like to transfer?");
@@ -145,6 +145,7 @@ public class MainMenu {
 
     public void createAdditionalAccount() {
         userAccount = bank.createAccountForCustomer(currentCustomerId);
+        pinMenu.unlock(userAccount);
         System.out.println(userAccount.getAccountName() + " created and selected.");
     }
 
@@ -194,6 +195,7 @@ public class MainMenu {
     }
 
     private boolean startCustomerSession() {
+        pinMenu.lockAll();
         System.out.println("1. Existing customer");
         System.out.println("2. New customer");
         System.out.println("3. Back to role selection");
@@ -218,6 +220,7 @@ public class MainMenu {
 
             System.out.printf("Welcome, %s! Your customer ID is %d.%n",
                     customer.getName(), currentCustomerId);
+            pinMenu.unlock(userAccount);
             System.out.printf("%s is ready to use.%n", userAccount.getAccountName());
             return true;
         } catch (IllegalArgumentException e) {
