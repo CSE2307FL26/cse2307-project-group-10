@@ -1,9 +1,9 @@
 package main;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BankAccount {
 
@@ -99,6 +99,13 @@ public class BankAccount {
             throw new IllegalStateException("Account still has money");
         }
         closed = true;
+    }
+
+    public void reopen() {
+        if (!closed) {
+            throw new IllegalStateException("Account is not closed");
+        }
+        closed = false;
     }
 
     public boolean isClosed() {

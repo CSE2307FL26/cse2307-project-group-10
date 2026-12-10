@@ -195,4 +195,14 @@ public class AccountMenu {
         }
         System.out.println("Total: " + lowAccounts.size());
     }
+
+    public void performReopen(Bank bank) {
+        BankAccount account = chooseAccount(bank, "Choose an account to reopen:");
+        try {
+            bank.reopenAccount(account);
+            System.out.println(account.getAccountName() + " has been reopened.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
+        }
+    }
 }

@@ -512,4 +512,36 @@ public class BankTest {
         assertEquals(1, low.size());
         assertEquals("Account 1", low.get(0).getAccountName());
     }
+
+    //Testing admins reopening closed accounts
+    @Test
+    public void testReopenIsLogged() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        manager.reopenAccount(account);
+        assertEquals(false, account.isClosed());
+        assertEquals(1, manager.getAdminActivityLog().size());
+        assertEquals("Reopened Account 1.", manager.getAdminActivityLog().get(0));
+    }
+
+    @Test
+    public void testInvalidReopenDoesNotCreateLogEntry() {
+        BankAccount account = manager.createAccount();
+        try {
+            manager.reopenAccount(account);
+            fail();
+        } catch (IllegalStateException e) {
+            //do nothing, test passes
+        }
+        assertEquals(0, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testReopenedAccountCountsAsOpen() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        assertEquals(0, manager.getOpenAccountsBelow(100).size());
+        manager.reopenAccount(account);
+        assertEquals(1, manager.getOpenAccountsBelow(100).size());
+    }
 }

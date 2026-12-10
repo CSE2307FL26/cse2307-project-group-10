@@ -37,6 +37,11 @@ public class Bank {
         adminActivity.add("Froze " + account.getAccountName() + ".");
     }
 
+    public void reopenAccount(BankAccount account) {
+        account.reopen();
+        adminActivity.add("Reopened " + account.getAccountName() + ".");
+    }
+
     public void unfreezeAccount(BankAccount account) {
         account.unfreeze();
         adminActivity.add("Unfroze " + account.getAccountName() + ".");
