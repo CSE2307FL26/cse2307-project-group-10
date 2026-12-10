@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-    private static final int BACK_SELECTION = 12;
+    private static final int BACK_SELECTION = 13;
 
     private Bank bank;
     private InputReader input;
@@ -47,6 +47,7 @@ public class AdminMenu {
         System.out.println("9. Link an unassigned account to a customer");
         System.out.println("10. View accounts for a customer");
         System.out.println("11. Set withdrawal limit");     
+        System.out.println("12. View accounts below a minimum balance");
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -63,6 +64,7 @@ public class AdminMenu {
             case 9: performLinkAccountToCustomer(); break;
             case 10: displayCustomerAccounts(); break;
             case 11: performSetWithdrawalLimit(); break;
+            case 12: accountMenu.displayAccountsBelowMinimum(bank); break;
             default: break;
         }
     }

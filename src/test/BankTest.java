@@ -456,4 +456,60 @@ public class BankTest {
         account.collectFee(0.10);
         assertEquals(0.20, account.getBalance(), 0.0);
     }
+
+    //Testing the list of open accounts below a minimum balance
+    @Test
+    public void testBelowMinimumNoAccounts() {
+        assertEquals(0, manager.getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumFindsLowAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().deposit(150);
+        manager.createAccount().deposit(50);
+        List<BankAccount> low = manager.getOpenAccountsBelow(100);
+        assertEquals(2, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+        assertEquals("Account 3", low.get(1).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesExactAmount() {
+        manager.createAccount().deposit(100);
+        assertEquals(0, manager.getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesDecimals() {
+        manager.createAccount().deposit(99.99);
+        assertEquals(1, manager.getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesClosedAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().close();
+        List<BankAccount> low = manager.getOpenAccountsBelow(100);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesFrozenAccounts() {
+        BankAccount account = manager.createAccount();
+        account.deposit(20);
+        manager.freezeAccount(account);
+        assertEquals(1, manager.getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesNegativeBalances() {
+        BankAccount account = manager.createAccount();
+        manager.collectFee(account, 20);
+        manager.createAccount().deposit(10);
+        List<BankAccount> low = manager.getOpenAccountsBelow(0);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
 }

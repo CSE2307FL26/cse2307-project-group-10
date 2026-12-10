@@ -178,4 +178,21 @@ public class AccountMenu {
         }
         return currencies[input.readSelection(currencies.length) - 1];
     }
+
+    public void displayAccountsBelowMinimum(Bank bank) {
+        System.out.print("Enter the minimum balance: ");
+        double minimum = input.readAmount();
+        List<BankAccount> lowAccounts = bank.getOpenAccountsBelow(minimum);
+        if (lowAccounts.isEmpty()) {
+            System.out.printf("No open accounts have a balance below $%.2f.%n", minimum);
+            return;
+        }
+        System.out.printf("Open accounts with a balance below $%.2f:%n", minimum);
+        for (BankAccount account : lowAccounts) {
+            String frozenLabel = account.isFrozen() ? " (frozen)" : "";
+            System.out.printf("%s (Account ID: %d)%s: $%.2f%n",
+                    account.getAccountName(), account.getAccountId(), frozenLabel, account.getBalance());
+        }
+        System.out.println("Total: " + lowAccounts.size());
+    }
 }
