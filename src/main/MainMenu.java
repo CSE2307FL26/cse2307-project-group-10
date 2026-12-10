@@ -51,38 +51,17 @@ public class MainMenu {
 
     public void processInput(int selection) {
         switch (selection) {
-            case 1:
-                performDeposit();
-                break;
-            case 2:
-                displayTransactionHistory();
-                break;
-            case 3:
-                createAdditionalAccount();
-                break;
-            case 4:
-                switchAccount();
-                break;
-            case 5:
-                performWithdrawal();
-                break;
-            case 6:
-                performCheckBalance();
-                break;
-            case 7:
-                performTransfer();
-                break;
-            case 8:
-                performClose();
-                break;
-            case 9:
-                accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId));
-                break;
-            case 10:
-                performProjectBalance();
-                break;
-            default:
-                break;
+            case 1: performDeposit(); break;
+            case 2: displayTransactionHistory(); break;
+            case 3: createAdditionalAccount(); break;
+            case 4: switchAccount(); break;
+            case 5: performWithdrawal(); break;
+            case 6: performCheckBalance(); break;
+            case 7: performTransfer(); break;
+            case 8: performClose(); break;
+            case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
+            case 10: performProjectBalance(); break;
+            default: break;
         }
     }
 
@@ -201,8 +180,9 @@ public class MainMenu {
     }
 
     private void printProjection(double monthlyRate, int months) {
-        double projected = userAccount.projectBalance(monthlyRate, months);
-        double interest = userAccount.projectInterest(monthlyRate, months);
+        BalanceProjection projection = new BalanceProjection(userAccount);
+        double projected = projection.projectBalance(monthlyRate, months);
+        double interest = projection.projectInterest(monthlyRate, months);
         System.out.println("Projection for " + userAccount.getAccountName() + ":");
         System.out.printf("  Current balance:   $%.2f%n", userAccount.getBalance());
         System.out.printf("  After %d month(s): $%.2f%n", months, projected);

@@ -13,6 +13,7 @@ public class BankAccount {
     private boolean closed;
     private boolean frozen;
     private String accountName;
+    private WithdrawalLimit withdrawalLimit = WithdrawalLimit.none();
     private final List<String> transactionHistory = new ArrayList<>();
 
     public BankAccount() {
@@ -64,6 +65,9 @@ public class BankAccount {
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
+        if (!withdrawalLimit.allows(amount)) {
+            throw new IllegalStateException("Amount is over the withdrawal limit of " + withdrawalLimit.describe());
+        }        
         if (amount > 0 && amount <= this.balance) {
             this.balance = BigDecimal.valueOf(this.balance)
                     .subtract(BigDecimal.valueOf(amount))
@@ -134,7 +138,19 @@ public class BankAccount {
         }
         frozen = false;
     }
+    public WithdrawalLimit getWithdrawalLimit() {
+        return withdrawalLimit;
+    }
 
+    public void setWithdrawalLimit(WithdrawalLimit limit) {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
+        if (limit == null) {
+            throw new IllegalArgumentException("Withdrawal limit is required");
+        }
+        withdrawalLimit = limit;
+    }
     public boolean isFrozen() {
         return frozen;
     }
@@ -182,31 +198,5 @@ public class BankAccount {
         if(interestPaid > 0){
             transactionHistory.add("Interest added: +" + interestPaid + ", Balance: " + balance);
         }
-    }
-
-    //Shows what the balance would be after compounding monthlyRate for the given months.
-    //Read-only: does not change the balance or transaction history.
-    public double projectBalance(double monthlyRate, int months) {
-        if (closed) {
-            throw new IllegalStateException("Account is closed");
-        }
-        if (monthlyRate < 0 || !Double.isFinite(monthlyRate) || months < 0) {
-            throw new IllegalArgumentException("Invalid projection");
-        }
-        if (balance < 0) {
-            throw new IllegalStateException("Account balance is negative");
-        }
-        return roundToCents(balance * Math.pow(1 + monthlyRate, months));
-    }
-
-    //Interest earned over the projection, computed from the rounded amounts so that it always equals projected balance minus current balance on screen.
-    public double projectInterest(double monthlyRate, int months) {
-        double projected = projectBalance(monthlyRate, months);
-        return roundToCents(projected - roundToCents(balance));
-    }
-
-    //Rounds to the nearest cent, half up (1.005 -> 1.01). BigDecimal.valueOf avoids floating-point error
-    private static double roundToCents(double amount) {
-        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }
