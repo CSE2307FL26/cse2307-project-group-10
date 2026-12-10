@@ -15,6 +15,7 @@ import main.AccountReport;
 import main.BankAccount;
 import main.Customer;
 import main.LoanApplication;
+import main.TransactionDispute;
 import java.util.List;
 
 public class BankTest {
@@ -24,6 +25,73 @@ public class BankTest {
     @Before
     public void setUp(){
         manager = new Bank();
+    }
+
+    @Test 
+    public void testDisputeStoresSelectedTransaction(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(100);
+        account.withdraw(25);
+        account.deposit(10);
+        String secondTransaction = account.getTransactionHistory().get(1);
+        TransactionDispute dispute = manager.disputes.submit(alex.getId(), account, 2, "I do not recognize the withdrawl.");
+        assertEquals(2, dispute.getTransactionNumber());
+        assertEquals(secondTransaction, dispute.getTransactionDescription());
+        assertEquals(TransactionDispute.Status.PENDING, dispute.getStatus());
+    }
+
+    @Test 
+    public void testSameNameCustomerCannotDisputeAnotherCustomersTransaction(){
+        Customer owner = manager.createCustomer("Alex");
+        Customer otherAlex = manager.createCustomer("Alex");
+        BankAccount ownersAccount = manager.createAccountForCustomer(owner.getId());
+        manager.createAccountForCustomer(otherAlex.getId());
+        ownersAccount.deposit(100);
+        assertThrows(IllegalArgumentException.class, () -> manager.disputes.submit(otherAlex.getId(), ownersAccount, 1, "Unknown deposit."));
+    }
+
+    private TransactionDispute disputeNewDeposit(int id, BankAccount account, double amount){
+        account.deposit(amount);
+        int number = account.getTransactionHistory().size();
+        return manager.disputes.submit(id, account, number, "Unrecognized deposit");
+    }
+
+    @Test 
+    public void testEachAccountOnlyShowsItsOwnDisputes(){
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount first = manager.createAccountForCustomer(id);
+        BankAccount second = manager.createAccountForCustomer(id);
+        TransactionDispute firstDispute = disputeNewDeposit(id, first, 300);
+        TransactionDispute secondDispute = disputeNewDeposit(id, second, 30);
+        assertEquals(List.of(firstDispute), manager.disputes.getDisputesForAccount(id, first));
+        assertEquals(List.of(secondDispute), manager.disputes.getDisputesForAccount(id, second));
+    }
+
+    @Test 
+    public void testAccountShowsApprovedDisputeAndKeepsOtherDisputePending(){
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        TransactionDispute approved = disputeNewDeposit(id, account, 25);
+        TransactionDispute pending = disputeNewDeposit(id, account, 10);
+        manager.disputes.review(approved, TransactionDispute.Status.APPROVED);
+
+        List<TransactionDispute> result = manager.disputes.getDisputesForAccount(id, account);
+        assertEquals(List.of(approved, pending), result);
+        assertEquals(TransactionDispute.Status.APPROVED, result.get(0).getStatus());
+        assertEquals(TransactionDispute.Status.PENDING, result.get(1).getStatus());
+    }
+
+    @Test 
+    public void testRejectedDisputeRemainsVisible(){
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        TransactionDispute dispute = disputeNewDeposit(id, account, 50);
+        manager.disputes.review(dispute, TransactionDispute.Status.REJECTED);
+
+        List<TransactionDispute> result = manager.disputes.getDisputesForAccount(id, account);
+        assertEquals(List.of(dispute), result);
+        assertEquals(TransactionDispute.Status.REJECTED, result.get(0).getStatus());
     }
 
     @Test
