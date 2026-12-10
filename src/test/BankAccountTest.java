@@ -2,6 +2,7 @@ package test;
 
 import main.BankAccount;
 import main.BalanceProjection;
+import main.SavingsGoal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -670,5 +671,63 @@ public class BankAccountTest {
         account.deposit(100);
         assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectInterest(-0.05, 12));
         assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectInterest(0.05, -1));
+    }
+
+    //Testing savings goals
+    @Test
+    public void testSavingsGoalStoresTarget() {
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(500, goal.getTarget(), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalAmountRemaining() {
+        BankAccount account = new BankAccount();
+        account.deposit(200);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(300, goal.getAmountRemaining(account), 0.01);
+        assertEquals(false, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalUpdatesAfterDeposit() {
+        BankAccount account = new BankAccount();
+        SavingsGoal goal = new SavingsGoal(100);
+        account.deposit(40);
+        assertEquals(60, goal.getAmountRemaining(account), 0.01);
+        account.deposit(25);
+        assertEquals(35, goal.getAmountRemaining(account), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalReachedExactly() {
+        BankAccount account = new BankAccount();
+        account.deposit(500);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(0, goal.getAmountRemaining(account), 0.01);
+        assertEquals(true, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalPastTarget() {
+        BankAccount account = new BankAccount();
+        account.deposit(750);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(0, goal.getAmountRemaining(account), 0.01);
+        assertEquals(true, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalWithDecimals() {
+        BankAccount account = new BankAccount();
+        account.deposit(50.05);
+        SavingsGoal goal = new SavingsGoal(100.10);
+        assertEquals(50.05, goal.getAmountRemaining(account), 0.001);
+    }
+
+    @Test
+    public void testSavingsGoalRejectsZeroAndNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(0));
+        assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(-50));
     }
 }
