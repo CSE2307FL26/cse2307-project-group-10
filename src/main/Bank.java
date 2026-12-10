@@ -1,12 +1,11 @@
 package main;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashMap;
-import java.util.Collections;
-import java.math.BigDecimal;
 
 public class Bank {
     private final List<BankAccount> accounts = new ArrayList<>();
@@ -16,6 +15,8 @@ public class Bank {
     private final Map<BankAccount, Customer> accountOwners = new HashMap<>();
     final Set<BankAccount> linkedAccounts = Collections.unmodifiableSet(accountOwners.keySet());
     final TransferRecipients transferRecipients = new TransferRecipients(accountOwners);
+    final BatchFeeCollector batchFees = new BatchFeeCollector(accounts, adminActivity);
+    public final LoanRegister loans = new LoanRegister(accountOwners);
     private int nextCustomerId = 1;
 
     public void collectFee(BankAccount account, double fee) {
@@ -36,6 +37,11 @@ public class Bank {
     public void freezeAccount(BankAccount account) {
         account.freeze();
         adminActivity.add("Froze " + account.getAccountName() + ".");
+    }
+
+    public void reopenAccount(BankAccount account) {
+        account.reopen();
+        adminActivity.add("Reopened " + account.getAccountName() + ".");
     }
 
     public void unfreezeAccount(BankAccount account) {
@@ -154,73 +160,5 @@ public class Bank {
                 applyInterest(account, rate);
             }
         }
-    }
-
-    // Batch fee collection: the total that charging this fee to every open account would collect
-    public double previewTotalFees(double fee) {
-        validateBatchFee(fee);
-        return BigDecimal.valueOf(fee)
-                .multiply(BigDecimal.valueOf(countOpenAccounts()))
-                .doubleValue();
-    }
-
-    // Charges the fee to every open account and logs each charge. Returns how many accounts were charged
-    public int applyBatchFee(double fee) {
-        validateBatchFee(fee);
-        int charged = 0;
-        for (BankAccount account : accounts) {
-            if (!account.isClosed()) {
-                collectFee(account, fee);
-                charged++;
-            }
-        }
-        return charged;
-    }
-
-    public int countOpenAccounts() {
-        int open = 0;
-        for (BankAccount account : accounts) {
-            if (!account.isClosed()) {
-                open++;
-            }
-        }
-        return open;
-    }
-
-    //an invalid fee never charges some accounts and not others
-    private static void validateBatchFee(double fee) {
-        if (!Double.isFinite(fee) || fee <= 0) {
-            throw new IllegalArgumentException("Fee must be more than $0.00");
-        }
-        if (BigDecimal.valueOf(fee).stripTrailingZeros().scale() > 2) {
-            throw new IllegalArgumentException("Fee must be in whole cents");
-        }
-    }
-
-    // Adds up the balances of every account
-    public double getTotalBalance() {
-        double total = 0;
-        for (BankAccount account : accounts) {
-            total += account.getBalance();
-        }
-        return total;
-    }
-
-    public ArrayList<String> getAccountSummaries() {
-        ArrayList<String> summaries = new ArrayList<>();
-
-        for (int i = 0; i < getAccountCount(); i++) {
-            BankAccount account = getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
-
-            String summary = "Account " + (i + 1) + status
-                    + "\nName: " + account.getAccountName()
-                    + "\nBalance: $" + String.format("%.2f",
-                            account.getBalance());
-
-            summaries.add(summary);
-        }
-
-        return summaries;
     }
 }
