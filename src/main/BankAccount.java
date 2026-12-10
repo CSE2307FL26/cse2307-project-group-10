@@ -75,7 +75,7 @@ public class BankAccount {
     }
 
     public void transferTo(BankAccount other, double amount) {
-        validateTransfer(other, amount);
+        TransferValidator.validate(this, other, amount);
 
         balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
         other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
@@ -83,23 +83,6 @@ public class BankAccount {
         other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
 
-    private void validateTransfer(BankAccount other, double amount) {
-        if (other == null || other == this) {
-            throw new IllegalArgumentException("Invalid transfer");
-        }
-
-        if (this.closed || other.isClosed()) {
-            throw new IllegalArgumentException("Both accounts must be open to transfer money.");
-        }
-
-        if (!Double.isFinite(amount) || amount <= 0 || amount > balance) {
-            throw new IllegalArgumentException("Invalid transfer");
-        }
-
-        if(this.frozen || other.frozen){
-            throw new IllegalStateException("One of the accounts is frozen");
-        }
-    }
 
     public void close() {
         if (closed) {

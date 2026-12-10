@@ -2,10 +2,13 @@ package main;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 
 public class AccountMenu {
 
     private InputReader input;
+    private final Map<BankAccount, SavingsGoal> savingsGoals = new HashMap<>();
 
     public AccountMenu(InputReader input) {
         this.input = input;
@@ -111,5 +114,43 @@ public class AccountMenu {
             System.out.println();
         }
         System.out.println("Total Accounts: " + summaries.size());
+    }
+    public void performSavingsGoal(BankAccount account) {
+        if (account.isClosed()) {
+            System.out.println("Account is closed. Savings goals are only for open accounts.");
+            return;
+        }
+        SavingsGoal goal = savingsGoals.get(account);
+        if (goal != null) {
+            printGoalProgress(account, goal);
+        } else {
+            System.out.println("No savings goal set for " + account.getAccountName() + ".");
+        }
+        System.out.println("1. Set a new savings goal");
+        System.out.println("2. Back");
+        if (input.readSelection(2) == 1) {
+            setSavingsGoal(account);
+        }
+    }
+
+    private void setSavingsGoal(BankAccount account) {
+        System.out.print("Enter your savings goal amount: ");
+        try {
+            SavingsGoal goal = new SavingsGoal(input.readAmount());
+            savingsGoals.put(account, goal);
+            printGoalProgress(account, goal);
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage() + ". No goal was set.");
+        }
+    }
+
+    private void printGoalProgress(BankAccount account, SavingsGoal goal) {
+        System.out.printf("Savings goal for %s: $%.2f%n", account.getAccountName(), goal.getTarget());
+        System.out.printf("Current balance: $%.2f%n", account.getBalance());
+        if (goal.isReached(account)) {
+            System.out.println("Goal reached!");
+        } else {
+            System.out.printf("Still needed: $%.2f%n", goal.getAmountRemaining(account));
+        }
     }
 }

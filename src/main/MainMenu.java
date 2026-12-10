@@ -6,8 +6,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 11;
-    private static final int MAX_SELECTION = 11;
+    private static final int EXIT_SELECTION = 12;
+    private static final int MAX_SELECTION = 12;
 
     private BankAccount userAccount;
     private int currentCustomerId;
@@ -38,7 +38,8 @@ public class MainMenu {
         System.out.println("8. Close account");
         System.out.println("9. Rename account");
         System.out.println("10. Project future balance");
-        System.out.println("11. Back to role selection");
+        System.out.println("11. Savings goal");
+        System.out.println("12. Back to role selection");
     }
 
     private int selectRole() {
@@ -51,38 +52,18 @@ public class MainMenu {
 
     public void processInput(int selection) {
         switch (selection) {
-            case 1:
-                performDeposit();
-                break;
-            case 2:
-                displayTransactionHistory();
-                break;
-            case 3:
-                createAdditionalAccount();
-                break;
-            case 4:
-                switchAccount();
-                break;
-            case 5:
-                performWithdrawal();
-                break;
-            case 6:
-                performCheckBalance();
-                break;
-            case 7:
-                performTransfer();
-                break;
-            case 8:
-                performClose();
-                break;
-            case 9:
-                accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId));
-                break;
-            case 10:
-                performProjectBalance();
-                break;
-            default:
-                break;
+            case 1: performDeposit(); break;
+            case 2: displayTransactionHistory(); break;
+            case 3: createAdditionalAccount(); break;
+            case 4: switchAccount(); break;
+            case 5: performWithdrawal(); break;
+            case 6: performCheckBalance(); break;
+            case 7: performTransfer(); break;
+            case 8: performClose(); break;
+            case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
+            case 10: performProjectBalance(); break;
+            case 11: accountMenu.performSavingsGoal(userAccount); break;
+            default: break;
         }
     }
 

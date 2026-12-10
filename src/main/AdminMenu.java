@@ -52,36 +52,16 @@ public class AdminMenu {
 
     private void processChoice(int choice) {
         switch (choice) {
-            case 1:
-                performCollectFee();
-                break;
-            case 2:
-                performApplyInterest();
-                break;
-            case 3:
-                displayActivityLog();
-                break;
-            case 4:
-                performFreeze();
-                break;
-            case 5:
-                performUnfreeze();
-                break;
-            case 6:
-                selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:");
-                break;
-            case 7:
-                performBatchInterest();
-                break;
-            case 8:
-                performCreateCustomerProfile();
-                break;
-            case 9:
-                performLinkAccountToCustomer();
-                break;
-            case 10:
-                displayCustomerAccounts();
-                break;
+            case 1: performCollectFee(); break;
+            case 2: performApplyInterest(); break;
+            case 3: displayActivityLog(); break;
+            case 4: performFreeze(); break;
+            case 5: performUnfreeze(); break;
+            case 6: selectedAccount = accountMenu.chooseAccount(bank, "Choose an account:"); break;
+            case 7: performBatchInterest(); break;
+            case 8: performCreateCustomerProfile(); break;
+            case 9: performLinkAccountToCustomer(); break;
+            case 10: displayCustomerAccounts(); break;
         }
     }
 
