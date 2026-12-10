@@ -1,7 +1,7 @@
 package test;
 
-import main.Bank;
 import main.BankAccount;
+import main.BatchFeeCollector;
 import main.MainMenu;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -14,73 +14,75 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
 
 import org.junit.jupiter.api.Test;
 
 public class BatchFeeTest {
-    
+
+    //Admin menu option numbers. Update these if the admin menu changes.
+    private static final String ADMIN_BATCH_FEE = "15";
+    private static final String ADMIN_BACK = "16";
+    private static final String ADMIN_VIEW_LOG = "3";
+
+    private final List<BankAccount> accounts = new ArrayList<>();
+    private final List<String> log = new ArrayList<>();
+    private final BatchFeeCollector fees = new BatchFeeCollector(accounts, log);
+
+    // Preview 
+
     @Test
     public void testPreviewTotalCountsEveryOpenAccount() {
-        Bank bank = new Bank();
-        bank.createAccount().deposit(100);
-        bank.createAccount().deposit(50);
-        bank.createAccount();
-        assertEquals(15, bank.previewTotalFees(5), 0.001);
-        assertEquals(3, bank.countOpenAccounts());
+        addAccount("Account 1", 100);
+        addAccount("Account 2", 50);
+        addAccount("Account 3", 0);
+        assertEquals(15, fees.previewTotal(5), 0.001);
+        assertEquals(3, fees.getOpenAccounts().size());
     }
 
     @Test
     public void testPreviewDoesNotChangeBalancesOrLog() {
-        Bank bank = new Bank();
-        BankAccount account = bank.createAccount();
-        account.deposit(100);
-        bank.previewTotalFees(5);
+        BankAccount account = addAccount("Account 1", 100);
+        fees.previewTotal(5);
         assertEquals(100, account.getBalance(), 0.001);
-        assertEquals(0, bank.getAdminActivityLog().size());
+        assertEquals(0, log.size());
     }
 
     @Test
     public void testPreviewWithNoOpenAccountsIsZero() {
-        Bank bank = new Bank();
-        bank.createAccount().close();
-        assertEquals(0, bank.previewTotalFees(5), 0.001);
-        assertEquals(0, bank.countOpenAccounts());
+        addAccount("Account 1", 0).close();
+        assertEquals(0, fees.previewTotal(5), 0.001);
+        assertTrue(fees.getOpenAccounts().isEmpty());
     }
 
     @Test
     public void testDecimalFeeTotalIsExact() {
-        Bank bank = new Bank();
-        bank.createAccount();
-        bank.createAccount();
-        bank.createAccount();
+        addAccount("Account 1", 0);
+        addAccount("Account 2", 0);
+        addAccount("Account 3", 0);
         //3 x $0.10 must be exactly $0.30, not 0.30000000000000004
-        assertEquals(0.30, bank.previewTotalFees(0.10));
+        assertEquals(0.30, fees.previewTotal(0.10));
     }
+
+    // Charging 
 
     @Test
     public void testBatchFeeChargesEveryOpenAccount() {
-        Bank bank = new Bank();
-        BankAccount first = bank.createAccount();
-        BankAccount second = bank.createAccount();
-        first.deposit(100);
-        second.deposit(50);
-
-        assertEquals(2, bank.applyBatchFee(5));
+        BankAccount first = addAccount("Account 1", 100);
+        BankAccount second = addAccount("Account 2", 50);
+        assertEquals(2, fees.collect(5));
         assertEquals(95, first.getBalance(), 0.001);
         assertEquals(45, second.getBalance(), 0.001);
     }
 
     @Test
     public void testBatchFeeSkipsClosedAccounts() {
-        Bank bank = new Bank();
-        BankAccount open = bank.createAccount();
-        BankAccount closed = bank.createAccount();
-        open.deposit(100);
+        BankAccount open = addAccount("Account 1", 100);
+        BankAccount closed = addAccount("Account 2", 0);
         closed.close();
-
-        assertEquals(1, bank.applyBatchFee(5));
+        assertEquals(1, fees.collect(5));
         assertEquals(95, open.getBalance(), 0.001);
         assertEquals(0, closed.getBalance(), 0.001);
     }
@@ -88,113 +90,178 @@ public class BatchFeeTest {
     //Matches the freeze feature: admin fees still apply to frozen accounts
     @Test
     public void testBatchFeeChargesFrozenAccounts() {
-        Bank bank = new Bank();
-        BankAccount frozen = bank.createAccount();
-        frozen.deposit(100);
+        BankAccount frozen = addAccount("Account 1", 100);
         frozen.freeze();
-
-        bank.applyBatchFee(5);
+        fees.collect(5);
         assertEquals(95, frozen.getBalance(), 0.001);
     }
 
     //Matches collectFee: a fee can take a balance below zero
     @Test
     public void testBatchFeeCanMakeBalanceNegative() {
-        Bank bank = new Bank();
-        BankAccount empty = bank.createAccount();
-        bank.applyBatchFee(5);
+        BankAccount empty = addAccount("Account 1", 0);
+        fees.collect(5);
         assertEquals(-5, empty.getBalance(), 0.001);
     }
 
     @Test
-    public void testBatchFeeTotalMatchesPreview() {
-        Bank bank = new Bank();
-        BankAccount first = bank.createAccount();
-        BankAccount second = bank.createAccount();
-        first.deposit(20);
-        second.deposit(30);
-        double before = bank.getTotalBalance();
-        double preview = bank.previewTotalFees(2.50);
-
-        bank.applyBatchFee(2.50);
-        assertEquals(preview, before - bank.getTotalBalance(), 0.001);
-    }
-
-    @Test
-    public void testBatchFeeLogsEachCharge() {
-        Bank bank = new Bank();
-        bank.createAccount();
-        bank.createAccount().setAccountName("Savings");
-
-        bank.applyBatchFee(5);
-        assertEquals(List.of(
-                "Charged a $5.00 fee to Account 1.",
-                "Charged a $5.00 fee to Savings."
-        ), bank.getAdminActivityLog());
+    public void testAmountChargedMatchesPreview() {
+        BankAccount first = addAccount("Account 1", 20);
+        BankAccount second = addAccount("Account 2", 30);
+        double preview = fees.previewTotal(2.50);
+        fees.collect(2.50);
+        assertEquals(preview, 50 - first.getBalance() - second.getBalance(), 0.001);
     }
 
     @Test
     public void testBatchFeeAppearsInTransactionHistory() {
-        Bank bank = new Bank();
-        BankAccount account = bank.createAccount();
-        account.deposit(100);
-        bank.applyBatchFee(5);
+        BankAccount account = addAccount("Account 1", 100);
+        fees.collect(5);
         assertEquals("Fee collected: -5.0, Balance: 95.0", account.getTransactionHistory().get(1));
     }
 
+    //----- Admin log -----
+
+    @Test
+    public void testLogEntryIncludesAccountId() {
+        BankAccount account = addAccount("Savings", 100);
+        fees.collect(5);
+        assertEquals(List.of("Charged a $5.00 fee to Savings (Account ID: " + account.getAccountId() + ")."), log);
+    }
+
+    //Two customers can each have an "Account 1": their log entries must still be different
+    @Test
+    public void testSameNamedAccountsHaveDifferentLogEntries() {
+        BankAccount alexs = addAccount("Account 1", 100);
+        BankAccount sams = addAccount("Account 1", 100);
+        fees.collect(5);
+        assertEquals(List.of(
+                "Charged a $5.00 fee to Account 1 (Account ID: " + alexs.getAccountId() + ").",
+                "Charged a $5.00 fee to Account 1 (Account ID: " + sams.getAccountId() + ")."
+        ), log);
+        assertFalse(log.get(0).equals(log.get(1)));
+    }
+
+    //----- Invalid fees: nothing is charged and nothing is logged -----
+
     @Test
     public void testZeroAndNegativeFeesAreRejected() {
-        Bank bank = new Bank();
-        BankAccount account = bank.createAccount();
-        account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> bank.applyBatchFee(0));
-        assertThrows(IllegalArgumentException.class, () -> bank.applyBatchFee(-5));
-        assertThrows(IllegalArgumentException.class, () -> bank.previewTotalFees(-5));
+        BankAccount account = addAccount("Account 1", 100);
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(0));
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(-5));
+        assertThrows(IllegalArgumentException.class, () -> fees.previewTotal(-5));
         assertEquals(100, account.getBalance(), 0.001);
-        assertEquals(0, bank.getAdminActivityLog().size());
+        assertEquals(0, log.size());
     }
 
     @Test
     public void testNonNumberFeesAreRejected() {
-        Bank bank = new Bank();
-        BankAccount account = bank.createAccount();
-        account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> bank.applyBatchFee(Double.NaN));
-        assertThrows(IllegalArgumentException.class, () -> bank.applyBatchFee(Double.POSITIVE_INFINITY));
+        BankAccount account = addAccount("Account 1", 100);
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(Double.POSITIVE_INFINITY));
         assertEquals(100, account.getBalance(), 0.001);
     }
 
     @Test
     public void testFeeWithFractionOfACentIsRejected() {
-        Bank bank = new Bank();
-        BankAccount account = bank.createAccount();
-        account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> bank.applyBatchFee(0.005));
+        BankAccount account = addAccount("Account 1", 100);
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(0.005));
         assertEquals(100, account.getBalance(), 0.001);
     }
 
-    //----- Admin menu -----
+    // Amounts too large for a double
+
+    //1e308 is a valid double, but 2 x 1e308 is not: the total would be Infinity
+    @Test
+    public void testTotalThatWouldOverflowIsRejected() {
+        BankAccount first = addAccount("Account 1", 100);
+        BankAccount second = addAccount("Account 2", 100);
+        assertThrows(IllegalArgumentException.class, () -> fees.previewTotal(1e308));
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(1e308));
+        assertEquals(100, first.getBalance(), 0.001);
+        assertEquals(100, second.getBalance(), 0.001);
+        assertEquals(0, log.size());
+    }
+
+    //The total fits, but one account would go below the smallest double: no account is charged
+    @Test
+    public void testBalanceThatWouldOverflowIsRejected() {
+        BankAccount normal = addAccount("Account 1", 100);
+        BankAccount deepNegative = addAccount("Account 2", 0);
+        deepNegative.collectFee(1e308);           //balance is now -1e308
+        assertThrows(IllegalArgumentException.class, () -> fees.collect(8.9e307));
+        assertEquals(100, normal.getBalance(), 0.001);
+        assertEquals(-1e308, deepNegative.getBalance(), 1e294);
+        assertEquals(0, log.size());
+    }
+
+    //A very large fee is fine as long as nothing overflows
+    @Test
+    public void testLargeFeeThatFitsIsAllowed() {
+        BankAccount account = addAccount("Account 1", 0);
+        assertEquals(1, fees.collect(1e300));
+        assertEquals(-1e300, account.getBalance(), 1e286);
+    }
+
+    // Admin menu 
 
     @Test
     public void testAdminMenuChargesFeeAfterConfirming() {
-        String out = runApp("2", "12", "5", "1", "3", "13", "3"); 
+        String out = runApp(
+                "2",                        //admin
+                ADMIN_BATCH_FEE, "5", "1",  //batch fee of $5, confirm
+                ADMIN_VIEW_LOG,
+                ADMIN_BACK, "3");           //back to roles, exit
         assertTrue(out.contains("Total fees to collect: $5.00 from 1 account(s)"));
         assertTrue(out.contains("Collected $5.00 from 1 account(s)."));
-        assertTrue(out.contains("Charged a $5.00 fee to Account 1."));
+        assertTrue(out.contains("Charged a $5.00 fee to Account 1 (Account ID: "));
     }
 
     @Test
     public void testAdminMenuCancelChargesNothing() {
-        String out = runApp("2","12", "5", "2", "3", "13", "3");
+        String out = runApp(
+                "2",
+                ADMIN_BATCH_FEE, "5", "2",  //cancel
+                ADMIN_VIEW_LOG,
+                ADMIN_BACK, "3");
         assertTrue(out.contains("No fees were collected."));
         assertTrue(out.contains("No admin actions yet."));
     }
 
     @Test
     public void testAdminMenuRejectsInvalidFee() {
-        String out = runApp("2", "12", "-5", "13", "3");
+        String out = runApp("2", ADMIN_BATCH_FEE, "-5", ADMIN_BACK, "3");
         assertTrue(out.contains("No fees were collected."));
         assertFalse(out.contains("Total fees to collect"));
+    }
+
+    //A second 1e308 fee would take the balance past the smallest double: the menu must never show Infinity
+    @Test
+    public void testAdminMenuRejectsFeeThatWouldOverflow() {
+        String out = runApp(
+                "2",
+                ADMIN_BATCH_FEE, "1e308", "1",  
+                ADMIN_BATCH_FEE, "1e308",       //second would overflow: rejected before the preview
+                ADMIN_BACK, "3");
+        assertFalse(out.contains("Infinity"));
+        assertTrue(out.contains("is too large for Account 1 (Account ID: "));
+        assertTrue(out.contains("No fees were collected."));
+    }
+
+    @Test
+    public void testAdminMenuStillGoesBackToRoleSelection() {
+        String out = runApp("2", ADMIN_BACK, "3");
+        assertFalse(out.contains("Please enter a number from 1 to"));
+    }
+
+    private BankAccount addAccount(String name, double balance) {
+        BankAccount account = new BankAccount();
+        account.setAccountName(name);
+        if (balance > 0) {
+            account.deposit(balance);
+        }
+        accounts.add(account);
+        return account;
     }
 
     //Types each line as if the user entered it and returns everything the app printed
@@ -214,5 +281,4 @@ public class BatchFeeTest {
         }
         return output.toString();
     }
-
 }
