@@ -182,8 +182,9 @@ public class MainMenu {
     }
 
     private void printProjection(double monthlyRate, int months) {
-        double projected = userAccount.projectBalance(monthlyRate, months);
-        double interest = userAccount.projectInterest(monthlyRate, months);
+        BalanceProjection projection = new BalanceProjection(userAccount);
+        double projected = projection.projectBalance(monthlyRate, months);
+        double interest = projection.projectInterest(monthlyRate, months);
         System.out.println("Projection for " + userAccount.getAccountName() + ":");
         System.out.printf("  Current balance:   $%.2f%n", userAccount.getBalance());
         System.out.printf("  After %d month(s): $%.2f%n", months, projected);

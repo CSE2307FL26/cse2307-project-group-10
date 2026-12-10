@@ -41,7 +41,11 @@ public class Bank {
         account.unfreeze();
         adminActivity.add("Unfroze " + account.getAccountName() + ".");
     }
-
+    public void setWithdrawalLimit(BankAccount account, WithdrawalLimit limit) {
+        account.setWithdrawalLimit(limit);
+        adminActivity.add("Set withdrawal limit for Account ID " + account.getAccountId()
+                + " to " + limit.describe() + ".");
+    }
     public List<String> getAdminActivityLog() {
         return new ArrayList<>(adminActivity);
     }
@@ -108,7 +112,14 @@ public class Bank {
         linkAccountToCustomer(customerId, account);
         return account;
     }
-
+    public BankAccount findAccountById(int accountId) {
+        for (BankAccount account : accounts) {
+            if (account.getAccountId() == accountId) {
+                return account;
+            }
+        }
+        throw new IllegalArgumentException("No account with ID " + accountId + ".");
+    }
     public BankAccount getAccount(int index) {
         return accounts.get(index);
     }
@@ -144,32 +155,6 @@ public class Bank {
         }
     }
 
-    // Converts typed text into a number, else throws
-    public static double parseAmount(String text) {
-        try {
-            double amount = Double.parseDouble(text.trim());
-            if (!Double.isFinite(amount)) {
-                throw new IllegalArgumentException();
-            }
-            return amount;
-        } catch (NumberFormatException | NullPointerException e) {
-            throw new IllegalArgumentException();
-        }
-    }
-
-    // Converts typed text into a menu choice from 1 to max, else throws
-    public static int parseSelection(String text, int max) {
-        try {
-            int selection = Integer.parseInt(text.trim());
-            if (selection < 1 || selection > max) {
-                throw new IllegalArgumentException();
-            }
-            return selection;
-        } catch (NumberFormatException | NullPointerException e) {
-            throw new IllegalArgumentException();
-        }
-    }
-
     // Adds up the balances of every account
     public double getTotalBalance() {
         double total = 0;
@@ -177,15 +162,6 @@ public class Bank {
             total += account.getBalance();
         }
         return total;
-    }
-
-    // Longest projection a user can ask for
-    public static final int MAX_PROJECTION_MONTHS = 600;
-
-    // Converts typed text into a month count from 1 to MAX_PROJECTION_MONTHS, else
-    // throws
-    public static int parseMonths(String text) {
-        return parseSelection(text, MAX_PROJECTION_MONTHS);
     }
 
     public ArrayList<String> getAccountSummaries() {

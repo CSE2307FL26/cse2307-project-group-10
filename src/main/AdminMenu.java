@@ -5,8 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-
-    private static final int BACK_SELECTION = 11;
+    private static final int BACK_SELECTION = 12;
 
     private Bank bank;
     private InputReader input;
@@ -47,6 +46,7 @@ public class AdminMenu {
         System.out.println("8. Create customer profile");
         System.out.println("9. Link an unassigned account to a customer");
         System.out.println("10. View accounts for a customer");
+        System.out.println("11. Set withdrawal limit");     
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -62,7 +62,46 @@ public class AdminMenu {
             case 8: performCreateCustomerProfile(); break;
             case 9: performLinkAccountToCustomer(); break;
             case 10: displayCustomerAccounts(); break;
+            case 11: performSetWithdrawalLimit(); break;
+            default: break;
         }
+    }
+  
+    private void performSetWithdrawalLimit() {
+        BankAccount account = chooseAccountById();
+        if (account == null) {
+            return;
+        }
+        System.out.print("Enter the maximum withdrawal amount for " + account.getAccountName()
+                + " (0 to remove the limit): ");
+        double maximum = input.readAmount();
+        try {
+            bank.setWithdrawalLimit(account, WithdrawalLimit.of(maximum));
+            System.out.printf("Withdrawal limit for Account ID %d is now: %s%n",
+                    account.getAccountId(), account.getWithdrawalLimit().describe());
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid limit. Nothing was changed.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
+        }
+    }
+
+    // Lists every account with its current limit, then asks for an Account ID. Returns null if not found.
+    private BankAccount chooseAccountById() {
+        for (int i = 0; i < bank.getAccountCount(); i++) {
+            BankAccount account = bank.getAccount(i);
+            System.out.printf("Account ID %d: %s - limit: %s%n", account.getAccountId(),
+                    account.getAccountName(), account.getWithdrawalLimit().describe());
+        }
+        System.out.print("Enter the Account ID: ");
+        try {
+            return bank.findAccountById(Integer.parseInt(input.readText().trim()));
+        } catch (NumberFormatException e) {
+            System.out.println("Please enter a numeric Account ID.");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+        return null;
     }
 
     private void performCreateCustomerProfile() {

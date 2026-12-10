@@ -5,6 +5,7 @@ import static org.junit.Assert.fail;
 import static org.junit.Assert.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import main.InputReader;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -204,23 +205,23 @@ public class BankTest {
     //Testing typed input is converted to a number
     @Test
     public void testParseWholeNumber(){
-        assertEquals(50, Bank.parseAmount("50"), 0.01);
+        assertEquals(50, InputReader.parseAmount("50"), 0.01);
     }
 
     @Test
     public void testParseDouble(){
-        assertEquals(12.50, Bank.parseAmount("12.50"), 0.01);
+        assertEquals(12.50, InputReader.parseAmount("12.50"), 0.01);
     }
     
     @Test
     public void testParseNumberWithSpaces(){
-        assertEquals(20, Bank.parseAmount("  20  "), 0.01);
+        assertEquals(20, InputReader.parseAmount("  20  "), 0.01);
     }
 
     @Test
     public void testParseLettersAreRejected(){
         try {
-            Bank.parseAmount("abc");
+            InputReader.parseAmount("abc");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -230,7 +231,7 @@ public class BankTest {
     @Test
     public void testParseEmptyInputIsRejected(){
         try {
-            Bank.parseAmount("");
+            InputReader.parseAmount("");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -390,25 +391,25 @@ public class BankTest {
 
     @Test
     public void testParseMonthsWholeNumber() {
-        assertEquals(12, Bank.parseMonths("12"));
+        assertEquals(12, InputReader.parseMonths("12"));
     }
 
     @Test
     public void testParseMonthsWithSpaces() {
-        assertEquals(6, Bank.parseMonths("  6  "));
+        assertEquals(6, InputReader.parseMonths("  6  "));
     }
 
     @Test
     public void testParseMonthsEdges() {
-        assertEquals(1, Bank.parseMonths("1"));
-        assertEquals(Bank.MAX_PROJECTION_MONTHS,
-            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS)));
+        assertEquals(1, InputReader.parseMonths("1"));
+        assertEquals(InputReader.MAX_PROJECTION_MONTHS,
+            InputReader.parseMonths(String.valueOf(InputReader.MAX_PROJECTION_MONTHS)));
     }
 
     @Test
     public void testParseMonthsZeroIsRejected() {
         try {
-            Bank.parseMonths("0");
+            InputReader.parseMonths("0");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -418,7 +419,7 @@ public class BankTest {
     @Test
     public void testParseMonthsTooManyIsRejected() {
         try {
-            Bank.parseMonths(String.valueOf(Bank.MAX_PROJECTION_MONTHS + 1));
+            InputReader.parseMonths(String.valueOf(InputReader.MAX_PROJECTION_MONTHS + 1));
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
@@ -428,13 +429,13 @@ public class BankTest {
     @Test
     public void testParseMonthsLettersAndDecimalsAreRejected() {
         try {
-            Bank.parseMonths("abc");
+            InputReader.parseMonths("abc");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
         }
         try {
-            Bank.parseMonths("2.5");
+            InputReader.parseMonths("2.5");
             fail();
         } catch (IllegalArgumentException e) {
             //do nothing, test passes
