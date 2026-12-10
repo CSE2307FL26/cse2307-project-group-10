@@ -1,0 +1,72 @@
+package main;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+// Charges one fee to every open account at once (frozen accounts included, closed accounts skipped).
+// Shares Bank's account list and admin log, the same way TransferRecipients shares Bank's account owners.
+public class BatchFeeCollector {
+
+    private static final BigDecimal LARGEST_AMOUNT = BigDecimal.valueOf(Double.MAX_VALUE);
+
+    private final List<BankAccount> accounts;
+    private final List<String> adminLog;
+
+    public BatchFeeCollector(List<BankAccount> accounts, List<String> adminLog) {
+        this.accounts = accounts;
+        this.adminLog = adminLog;
+    }
+
+    public List<BankAccount> getOpenAccounts() {
+        List<BankAccount> open = new ArrayList<>();
+        for (BankAccount account : accounts) {
+            if (!account.isClosed()) {
+                open.add(account);
+            }
+        }
+        return open;
+    }
+
+    // The total this fee would collect. Read-only: does not change any balance or the log.
+    public double previewTotal(double fee) {
+        return validate(fee).doubleValue();
+    }
+
+    // Charges every open account and logs each charge with its Account ID.
+    // Returns how many accounts were charged.
+    public int collect(double fee) {
+        validate(fee);
+        List<BankAccount> open = getOpenAccounts();
+        for (BankAccount account : open) {
+            account.collectFee(fee);
+            adminLog.add(String.format("Charged a $%.2f fee to %s (Account ID: %d).",
+                    fee, account.getAccountName(), account.getAccountId()));
+        }
+        return open.size();
+    }
+
+    // Checks everything before any account is charged, and returns the total.
+    private BigDecimal validate(double fee) {
+        if (!Double.isFinite(fee) || fee <= 0) {
+            throw new IllegalArgumentException("Fee must be more than $0.00");
+        }
+        BigDecimal amount = BigDecimal.valueOf(fee);
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Fee must be in whole cents");
+        }
+        List<BankAccount> open = getOpenAccounts();
+        BigDecimal total = amount.multiply(BigDecimal.valueOf(open.size()));
+        if (total.compareTo(LARGEST_AMOUNT) > 0) {
+            throw new IllegalArgumentException("Total fees are too large");
+        }
+        for (BankAccount account : open) {
+            BigDecimal after = BigDecimal.valueOf(account.getBalance()).subtract(amount);
+            if (after.abs().compareTo(LARGEST_AMOUNT) > 0) {
+                throw new IllegalArgumentException(String.format("Fee is too large for %s (Account ID: %d)",
+                        account.getAccountName(), account.getAccountId()));
+            }
+        }
+        return total;
+    }
+}

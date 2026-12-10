@@ -539,6 +539,7 @@ public class BankTest {
             //do nothing, test passes
         }
     }
+
      @Test
     public void testSummaryShowsClosedAccount() {
         Bank bank = new Bank();
