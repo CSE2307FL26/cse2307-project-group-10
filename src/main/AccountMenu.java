@@ -1,8 +1,8 @@
 package main;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class AccountMenu {
@@ -152,5 +152,30 @@ public class AccountMenu {
         } else {
             System.out.printf("Still needed: $%.2f%n", goal.getAmountRemaining(account));
         }
+    }
+
+    public void performForeignDeposit(BankAccount account) {
+        Currency currency = chooseCurrency();
+        System.out.print("How many " + currency.name() + " would you like to deposit: ");
+        double amount = input.readAmount();
+        try {
+            double dollars = currency.toUsd(amount);
+            account.deposit(dollars);
+            System.out.printf("Deposited %.2f %s = $%.2f (%s)%n",
+                    amount, currency.name(), dollars, currency.describeRate());
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            System.out.println(e.getMessage() + ". No money was deposited.");
+        }
+    }
+
+    private Currency chooseCurrency() {
+        Currency[] currencies = Currency.values();
+        System.out.println("Choose a currency:");
+        for (int i = 0; i < currencies.length; i++) {
+            Currency currency = currencies[i];
+            System.out.printf("%d. %s - %s (%s)%n",
+                    i + 1, currency.name(), currency.getDisplayName(), currency.describeRate());
+        }
+        return currencies[input.readSelection(currencies.length) - 1];
     }
 }
