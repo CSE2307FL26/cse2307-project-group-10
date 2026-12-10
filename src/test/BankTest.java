@@ -11,8 +11,10 @@ import org.junit.Before;
 import org.junit.Test;
 
 import main.Bank;
+import main.AccountReport;
 import main.BankAccount;
 import main.Customer;
+import main.LoanApplication;
 import java.util.List;
 
 public class BankTest {
@@ -22,6 +24,102 @@ public class BankTest {
     @Before
     public void setUp(){
         manager = new Bank();
+    }
+
+    @Test
+    public void testLoanSubmissionAndLeavesBalanceUnchanged(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        assertTrue(manager.loans.getPendingApplications().isEmpty());
+
+        manager.loans.submit(alex.getId(),account, 300.00);
+
+        List<LoanApplication> pending = manager.loans.getPendingApplications();
+        assertEquals(1, pending.size());
+        LoanApplication application = pending.get(0);
+        assertEquals(alex.getId(), application.getCustomerId());
+        assertEquals(account.getAccountId(), application.getAccountId());
+        assertEquals(300.00, application.getAmount(), 0.01);
+        assertEquals(LoanApplication.Status.PENDING, application.getStatus());
+        assertEquals(0.00, application.getRemainingPrincipal(), 0.001);
+        assertEquals(50.00, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testLoanApprovalPaysOnce(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        LoanApplication loan = manager.loans.submit(alex.getId(),account, 300.00);
+
+        manager.loans.approve(loan);
+
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+        assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(350.00, account.getBalance(), 0.01);
+        assertTrue(manager.loans.getPendingApplications().isEmpty());
+        assertThrows(IllegalStateException.class, () -> {
+            manager.loans.approve(loan);
+        });
+        assertEquals(350.00, account.getBalance(), 0.01);
+    }
+
+    @Test 
+    public void testCustomerRepaysLoanInTwoInstallments(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        account.deposit(50.00);
+        LoanApplication loan = manager.loans.submit(alex.getId(), account, 300.00);
+        manager.loans.approve(loan);
+
+        manager.loans.repay(alex.getId(), loan, 100.00);
+        assertEquals(250.00, account.getBalance(), 0.001);
+        assertEquals(200.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+
+        manager.loans.repay(alex.getId(), loan, 200.00);
+
+        assertEquals(50.00, account.getBalance(), 0.001);
+        assertEquals(0.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.REPAID, loan.getStatus());
+    }
+
+    @Test 
+    public void testCustomerCannotRepayAnotherAlexsLoan(){
+        Customer borrower = manager.createCustomer("Alex");
+        Customer otherAlex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(borrower.getId());
+        BankAccount otherAccount = manager.createAccountForCustomer(otherAlex.getId());
+        account.deposit(50.00);
+        otherAccount.deposit(150.00);
+        LoanApplication loan = manager.loans.submit(borrower.getId(), account, 300.00);
+        manager.loans.approve(loan);
+
+        assertThrows(IllegalArgumentException.class,() -> manager.loans.repay(otherAlex.getId(), loan, 100.00));
+        assertEquals(350.00, account.getBalance(), 0.001);
+        assertEquals(150.00, otherAccount.getBalance(), 0.001);
+        assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
+    }
+
+    @Test 
+    public void testRepayableLoansForSelectedCustomerAndAccount(){
+        int alexId = manager.createCustomer("Alex").getId();
+        int otherAlexId = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(alexId);
+        BankAccount secondAccount = manager.createAccountForCustomer(alexId);
+        int accountId = account.getAccountId();
+        LoanApplication loan = manager.loans.submit(alexId, account, 300.00);
+
+        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
+        manager.loans.approve(loan);
+         assertEquals(List.of(loan), manager.loans.getRepayableLoans(alexId, accountId));
+        assertTrue(manager.loans.getRepayableLoans(alexId, secondAccount.getAccountId()).isEmpty());
+        assertTrue(manager.loans.getRepayableLoans(otherAlexId, accountId).isEmpty());
+
+        manager.loans.repay(alexId, loan, 300.00);
+        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
     }
 
     @Test
@@ -261,14 +359,14 @@ public class BankTest {
     @Test
     public void testListNoAccounts() {
         Bank bank = new Bank();
-        assertEquals(0, bank.getAccountSummaries().size());
+        assertEquals(0, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
     public void testListOneAccount() {
         Bank bank = new Bank();
         bank.createAccount();
-        assertEquals(1, bank.getAccountSummaries().size());
+        assertEquals(1, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
@@ -277,7 +375,7 @@ public class BankTest {
         bank.createAccount();
         bank.createAccount();
         bank.createAccount();
-        assertEquals(3, bank.getAccountSummaries().size());
+        assertEquals(3, new AccountReport(bank).getAccountSummaries().size());
     }
 
     @Test
@@ -289,7 +387,7 @@ public class BankTest {
         account.deposit(500);
         assertEquals(
             "Account 1\nName: Savings\nBalance: $500.00",
-            bank.getAccountSummaries().get(0)
+             new AccountReport(bank).getAccountSummaries().get(0)
         );
     }
 
@@ -348,21 +446,21 @@ public class BankTest {
     //Testing total balance across all accounts
     @Test
     public void testTotalBalanceNoAccounts(){
-        assertEquals(0, manager.getTotalBalance(), 0.01);
+        assertEquals(0, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceMultipleAccounts(){
         manager.createAccount().deposit(50);
         manager.createAccount().deposit(30);
-        assertEquals(80, manager.getTotalBalance(), 0.01);
+        assertEquals(80, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceIncludesDecimals(){
         manager.createAccount().deposit(10.25);
         manager.createAccount().deposit(5.50);
-        assertEquals(15.75, manager.getTotalBalance(), 0.01);
+        assertEquals(15.75, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
@@ -370,7 +468,7 @@ public class BankTest {
         manager.createAccount().deposit(100);
         BankAccount overdrawn = manager.createAccount();
         manager.collectFee(overdrawn, 20);
-        assertEquals(80, manager.getTotalBalance(), 0.01);
+        assertEquals(80, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
@@ -379,14 +477,14 @@ public class BankTest {
         BankAccount to = manager.createAccount();
         from.deposit(100);
         from.transferTo(to, 40);
-        assertEquals(100, manager.getTotalBalance(), 0.01);
+        assertEquals(100, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
     public void testTotalBalanceWithClosedAccount(){
         manager.createAccount().deposit(50);
         manager.createAccount().close();
-        assertEquals(50, manager.getTotalBalance(), 0.01);
+        assertEquals(50, new AccountReport(manager).getTotalBalance(), 0.01);
     }
 
     @Test
@@ -447,8 +545,8 @@ public class BankTest {
         Bank bank = new Bank();
         bank.createAccount().close();
         bank.createAccount();
-        assertTrue(bank.getAccountSummaries().get(0).contains("(closed)"));
-        assertFalse(bank.getAccountSummaries().get(1).contains("(closed)"));
+        assertTrue(new AccountReport(bank).getAccountSummaries().get(0).contains("(closed)"));
+        assertFalse(new AccountReport(bank).getAccountSummaries().get(1).contains("(closed)"));
     }
     @Test
     public void testFeeWithDecimalsIsExact() {
@@ -456,5 +554,93 @@ public class BankTest {
         account.deposit(0.30);
         account.collectFee(0.10);
         assertEquals(0.20, account.getBalance(), 0.0);
+    }
+
+    //Testing the list of open accounts below a minimum balance
+    @Test
+    public void testBelowMinimumNoAccounts() {
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumFindsLowAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().deposit(150);
+        manager.createAccount().deposit(50);
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(100);
+        assertEquals(2, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+        assertEquals("Account 3", low.get(1).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesExactAmount() {
+        manager.createAccount().deposit(100);
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesDecimals() {
+        manager.createAccount().deposit(99.99);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumExcludesClosedAccounts() {
+        manager.createAccount().deposit(20);
+        manager.createAccount().close();
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(100);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesFrozenAccounts() {
+        BankAccount account = manager.createAccount();
+        account.deposit(20);
+        manager.freezeAccount(account);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
+    }
+
+    @Test
+    public void testBelowMinimumIncludesNegativeBalances() {
+        BankAccount account = manager.createAccount();
+        manager.collectFee(account, 20);
+        manager.createAccount().deposit(10);
+        List<BankAccount> low = new AccountReport(manager).getOpenAccountsBelow(0);
+        assertEquals(1, low.size());
+        assertEquals("Account 1", low.get(0).getAccountName());
+    }
+
+    //Testing admins reopening closed accounts
+    @Test
+    public void testReopenIsLogged() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        manager.reopenAccount(account);
+        assertEquals(false, account.isClosed());
+        assertEquals(1, manager.getAdminActivityLog().size());
+        assertEquals("Reopened Account 1.", manager.getAdminActivityLog().get(0));
+    }
+
+    @Test
+    public void testInvalidReopenDoesNotCreateLogEntry() {
+        BankAccount account = manager.createAccount();
+        try {
+            manager.reopenAccount(account);
+            fail();
+        } catch (IllegalStateException e) {
+            //do nothing, test passes
+        }
+        assertEquals(0, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testReopenedAccountCountsAsOpen() {
+        BankAccount account = manager.createAccount();
+        account.close();
+        assertEquals(0, new AccountReport(manager).getOpenAccountsBelow(100).size());
+        manager.reopenAccount(account);
+        assertEquals(1, new AccountReport(manager).getOpenAccountsBelow(100).size());
     }
 }

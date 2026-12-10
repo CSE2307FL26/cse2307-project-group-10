@@ -8,10 +8,12 @@ import java.util.Map;
 public class AccountMenu {
 
     private InputReader input;
+    private PinMenu pinMenu;
     private final Map<BankAccount, SavingsGoal> savingsGoals = new HashMap<>();
 
-    public AccountMenu(InputReader input) {
+    public AccountMenu(InputReader input, PinMenu pinMenu) {
         this.input = input;
+        this.pinMenu = pinMenu;
     }
 
     public void printAccounts(Bank bank) {
@@ -34,13 +36,18 @@ public class AccountMenu {
         int selection = input.readSelection(bank.getAccountCount());
         return bank.getAccount(selection - 1);
     }
-
     public BankAccount selectCustomerAccount(Bank bank, int customerId) {
         List<BankAccount> accounts = bank.getAccountsForCustomer(customerId);
+        BankAccount account;
         if (accounts.isEmpty()) {
-            return offerFirstAccount(bank, customerId);
+            account = offerFirstAccount(bank, customerId);
+        } else {
+            account = chooseOwnedAccount(accounts, "Choose one of your accounts:");
         }
-        return chooseOwnedAccount(accounts, "Choose one of your accounts:");
+        if (account == null || !pinMenu.unlock(account)) {
+            return null;
+        }
+        return account;
     }
 
     BankAccount chooseOwnedAccount(List<BankAccount> accounts, String prompt) {
@@ -57,7 +64,19 @@ public class AccountMenu {
         int choice = input.readSelection(accounts.size());
         return accounts.get(choice - 1);
     }
-
+    // Picks one of the customer's accounts to send money from. Returns null if there is none or the PIN fails.
+    BankAccount chooseTransferSource(Bank bank, int customerId) {
+        List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(customerId);
+        if (ownedAccounts.isEmpty()) {
+            System.out.println("You need an account to transfer money.");
+            return null;
+        }
+        BankAccount source = chooseOwnedAccount(ownedAccounts, "Choose account to transfer FROM:");
+        if (!pinMenu.unlock(source)) {
+            return null;
+        }
+        return source;
+    }
     BankAccount chooseTransferDestination(Bank bank, int customerId, BankAccount source) {
         System.out.println("1. Transfer between my accounts");
         System.out.println("2. Send to another customer");
@@ -93,6 +112,9 @@ public class AccountMenu {
 
     public void performRename(List<BankAccount> ownedAccounts) {
         BankAccount account = chooseOwnedAccount(ownedAccounts, "Choose an account to rename:");
+        if (!pinMenu.unlock(account)) {
+            return;
+        }
         System.out.print("Enter a new account name: ");
         try {
             account.setAccountName(input.readText());
@@ -103,7 +125,7 @@ public class AccountMenu {
     }
 
     public void performListAccounts(Bank bank) {
-        ArrayList<String> summaries = bank.getAccountSummaries();
+        ArrayList<String> summaries = new AccountReport(bank).getAccountSummaries();
         if (summaries.isEmpty()) {
             System.out.println("No bank accounts available.");
             return;
@@ -115,6 +137,53 @@ public class AccountMenu {
         }
         System.out.println("Total Accounts: " + summaries.size());
     }
+
+    void applyForLoan(LoanRegister loans, int customerId, BankAccount account){
+        System.out.printf("Loan amount for %s (Account ID: %d): ", account.getAccountName(), account.getAccountId());
+        try{
+            LoanApplication application = loans.submit(customerId, account, input.readAmount());
+            System.out.printf("Loan application submitted for $%.2f. Status: %s%n",
+                    application.getAmount(), application.getStatus());
+        } catch (IllegalArgumentException | IllegalStateException e){
+            System.out.println(e.getMessage());
+        }
+    }
+
+    void repayLoan(LoanRegister loans, int customerId, BankAccount account){
+        List<LoanApplication> repayable = loans.getRepayableLoans(customerId, account.getAccountId());
+        LoanApplication loan = chooseLoanToRepay(repayable);
+        if(loan == null){
+            return;
+        }
+        System.out.print("Enter the payment amount: ");
+        double amount = input.readAmount();
+        try{
+            loans.repay(customerId, loan, amount);
+             System.out.printf("Paid $%.2f. Remaining: $%.2f. Status: %s%n",
+                    amount, loan.getRemainingPrincipal(), loan.getStatus());
+        } catch(IllegalArgumentException | IllegalStateException e){
+            System.out.println(e.getMessage() == null ? "Insufficient funds." : e.getMessage());
+        }
+    }
+
+    private LoanApplication chooseLoanToRepay(List<LoanApplication> loans){
+        if(loans.isEmpty()){
+            System.out.println("No loans to repay on this account");
+            return null;
+        }
+
+        System.out.println("Choose a loan to repay: ");
+        for(int i = 0; i < loans.size(); i++){
+            LoanApplication loan = loans.get(i);
+            System.out.printf("%d. Original: $%.2f | Remaining: $%.2f%n",
+                    i + 1, loan.getAmount(), loan.getRemainingPrincipal());
+        }
+        int back = loans.size() + 1;
+        System.out.println(back + ". Back to Customer Menu");
+        int choice = input.readSelection(back);
+        return choice == back ? null : loans.get(choice - 1);
+    }
+
     public void performSavingsGoal(BankAccount account) {
         if (account.isClosed()) {
             System.out.println("Account is closed. Savings goals are only for open accounts.");
@@ -177,5 +246,32 @@ public class AccountMenu {
                     i + 1, currency.name(), currency.getDisplayName(), currency.describeRate());
         }
         return currencies[input.readSelection(currencies.length) - 1];
+    }
+
+    public void displayAccountsBelowMinimum(Bank bank) {
+        System.out.print("Enter the minimum balance: ");
+        double minimum = input.readAmount();
+         List<BankAccount> lowAccounts = new AccountReport(bank).getOpenAccountsBelow(minimum);
+        if (lowAccounts.isEmpty()) {
+            System.out.printf("No open accounts have a balance below $%.2f.%n", minimum);
+            return;
+        }
+        System.out.printf("Open accounts with a balance below $%.2f:%n", minimum);
+        for (BankAccount account : lowAccounts) {
+            String frozenLabel = account.isFrozen() ? " (frozen)" : "";
+            System.out.printf("%s (Account ID: %d)%s: $%.2f%n",
+                    account.getAccountName(), account.getAccountId(), frozenLabel, account.getBalance());
+        }
+        System.out.println("Total: " + lowAccounts.size());
+    }
+
+    public void performReopen(Bank bank) {
+        BankAccount account = chooseAccount(bank, "Choose an account to reopen:");
+        try {
+            bank.reopenAccount(account);
+            System.out.println(account.getAccountName() + " has been reopened.");
+        } catch (IllegalStateException e) {
+            System.out.println(e.getMessage() + ". Nothing was changed.");
+        }
     }
 }

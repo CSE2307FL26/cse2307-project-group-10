@@ -730,4 +730,46 @@ public class BankAccountTest {
         assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(0));
         assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(-50));
     }
+
+    //Testing reopening closed accounts
+    @Test
+    public void testReopenClosedAccount() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        assertEquals(false, account.isClosed());
+    }
+
+    @Test
+    public void testReopenedAccountAcceptsDeposits() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        account.deposit(50);
+        assertEquals(50, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testReopenOpenAccountIsRejected() {
+        BankAccount account = new BankAccount();
+        assertThrows(IllegalStateException.class, () -> account.reopen());
+        assertEquals(false, account.isClosed());
+    }
+
+    @Test
+    public void testReopenTwiceIsRejected() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        assertThrows(IllegalStateException.class, () -> account.reopen());
+    }
+
+    @Test
+    public void testReopenedAccountCanBeClosedAgain() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        account.close();
+        assertEquals(true, account.isClosed());
+    }
 }
