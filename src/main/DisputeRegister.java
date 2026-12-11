@@ -19,6 +19,11 @@ public class DisputeRegister {
         if(transactionNumber < 1 || transactionNumber > history.size()){
             throw new IllegalArgumentException("Please select a transaction from this account");
         }
+        for(TransactionDispute existing : disputes){
+            if(existing.getAccountId() == account.getAccountId() && existing.getTransactionNumber() == transactionNumber && existing.getStatus() == TransactionDispute.Status.PENDING){
+                throw new IllegalArgumentException("This transaction already has a pending dispute.");
+            }
+        }
         String description = history.get(transactionNumber - 1);
         TransactionDispute dispute = new TransactionDispute(customerId, account.getAccountId(), transactionNumber, description, reason);
         disputes.add(dispute);

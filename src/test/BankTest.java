@@ -94,6 +94,54 @@ public class BankTest {
         assertEquals(TransactionDispute.Status.REJECTED, result.get(0).getStatus());
     }
 
+    @Test 
+    public void testDuplicatePendingDisputeIsRejected() {
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        TransactionDispute first = disputeNewDeposit(id, account, 25);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> manager.disputes.submit(id, account, 1, "Different reason"));
+        assertEquals(List.of(first), manager.disputes.getPendingDisputes());
+    }
+
+    @Test 
+     public void testBlankDisputeReasonIsRejected() {
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        account.deposit(25);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> manager.disputes.submit(id, account, 1, "   "));
+        assertTrue(manager.disputes.getPendingDisputes().isEmpty());
+    }
+ 
+    @Test 
+    public void testDisputeCannotBeReviewedTwice() {
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        TransactionDispute dispute = disputeNewDeposit(id, account, 25);
+        manager.disputes.review(dispute, TransactionDispute.Status.APPROVED);
+
+        assertThrows(IllegalStateException.class,
+                () -> manager.disputes.review(dispute, TransactionDispute.Status.REJECTED));
+        assertEquals(TransactionDispute.Status.APPROVED, dispute.getStatus());
+        assertEquals(1, manager.getAdminActivityLog().size());
+    }
+
+    @Test
+    public void testPendingListOnlyContainsUnreviewedDisputes() {
+        int id = manager.createCustomer("Alex").getId();
+        BankAccount account = manager.createAccountForCustomer(id);
+        TransactionDispute approved = disputeNewDeposit(id, account, 10);
+        TransactionDispute rejected = disputeNewDeposit(id, account, 20);
+        TransactionDispute pending = disputeNewDeposit(id, account, 30);
+
+        manager.disputes.review(approved, TransactionDispute.Status.APPROVED);
+        manager.disputes.review(rejected, TransactionDispute.Status.REJECTED);
+        assertEquals(List.of(pending), manager.disputes.getPendingDisputes());
+    }
+
     @Test
     public void testLoanSubmissionAndLeavesBalanceUnchanged(){
         Customer alex = manager.createCustomer("Alex");
