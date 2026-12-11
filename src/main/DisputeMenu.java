@@ -90,11 +90,13 @@ public class DisputeMenu {
         if (choice == 3) {
             return;
         }
-        TransactionDispute.Status decision = choice == 1
-                ? TransactionDispute.Status.APPROVED
-                : TransactionDispute.Status.REJECTED;
         try {
-            disputes.review(dispute, decision);
+            if (choice == 1) {
+                System.out.printf("Refund amount for Account ID %d ($): ", dispute.getAccountId());
+                disputes.review(dispute, TransactionDispute.Status.APPROVED, input.readAmount());
+            } else {
+                disputes.review(dispute, TransactionDispute.Status.REJECTED);
+            }
             System.out.printf("Transaction #%d: %s%n", dispute.getTransactionNumber(), dispute.getStatus());
         } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println(e.getMessage());
