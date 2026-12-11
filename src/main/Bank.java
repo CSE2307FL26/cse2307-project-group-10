@@ -16,6 +16,7 @@ public class Bank {
     final Set<BankAccount> linkedAccounts = Collections.unmodifiableSet(accountOwners.keySet());
     final TransferRecipients transferRecipients = new TransferRecipients(accountOwners);
     public final LoanRegister loans = new LoanRegister(accountOwners);
+    public final DisputeRegister disputes = new DisputeRegister(accountOwners, adminActivity);
     private int nextCustomerId = 1;
 
     public void collectFee(BankAccount account, double fee) {

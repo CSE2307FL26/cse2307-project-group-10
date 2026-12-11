@@ -5,18 +5,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-private static final int BACK_SELECTION = 15;
+private static final int BACK_SELECTION = 16;
 
     private Bank bank;
     private InputReader input;
     private AccountMenu accountMenu;
     private BankAccount selectedAccount;
+    private final DisputeMenu disputeMenu;
 
     public AdminMenu(Bank bank, InputReader input, AccountMenu accountMenu) {
         this.bank = bank;
         this.input = input;
         this.accountMenu = accountMenu;
         this.selectedAccount = bank.getAccount(0);
+        this.disputeMenu = new DisputeMenu(input, bank.disputes);
     }
 
     public BankAccount run(BankAccount currentAccount) {
@@ -50,6 +52,7 @@ private static final int BACK_SELECTION = 15;
         System.out.println("12. View accounts below a minimum balance");
         System.out.println("13. Reopen a closed account");
         System.out.println("14. Review pending loan applications");
+        System.out.println("15. Review pending disputes");
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -69,6 +72,7 @@ private static final int BACK_SELECTION = 15;
             case 12: accountMenu.displayAccountsBelowMinimum(bank); break;
             case 13: accountMenu.performReopen(bank); break;
             case 14: reviewPendingLoans(); break;
+            case 15: disputeMenu.reviewPending(); break;
             default: break;
         }
     }
