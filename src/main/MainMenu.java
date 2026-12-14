@@ -6,8 +6,8 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 14;
-    private static final int MAX_SELECTION = 14;
+    private static final int EXIT_SELECTION = 18;
+    private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private BankAccount userAccount;
     private int currentCustomerId;
@@ -16,6 +16,7 @@ public class MainMenu {
     private AccountMenu accountMenu;
     private PinMenu pinMenu;
     private AdminMenu adminMenu;
+    private final DisputeMenu disputeMenu;
 
     public MainMenu() {
         this.bank = new Bank();
@@ -23,6 +24,7 @@ public class MainMenu {
         this.input = new InputReader(new Scanner(System.in));
         this.pinMenu = new PinMenu(input, new PinRegistry());
         this.accountMenu = new AccountMenu(input, pinMenu);
+        this.disputeMenu = new DisputeMenu(input, bank.disputes);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -42,8 +44,12 @@ public class MainMenu {
         System.out.println("10. Project future balance");
         System.out.println("11. Savings goal");
         System.out.println("12. Deposit foreign currency");
-        System.out.println("13. Split deposit by percentage across accounts");
-        System.out.println("13. Back to role selection");
+        System.out.println("13. Apply for a loan on the current account");
+        System.out.println("14. Repay a loan on the current account");
+        System.out.println("15. Dispute a transaction");
+        System.out.println("16. View disputes for the current account");
+        System.out.println("17. Split deposit by percentage across accounts");
+        System.out.println(EXIT_SELECTION + ". Back to role selection");
     }
 
     private int selectRole() {
@@ -68,7 +74,11 @@ public class MainMenu {
             case 10: performProjectBalance(); break;
             case 11: accountMenu.performSavingsGoal(userAccount); break;
             case 12: accountMenu.performForeignDeposit(userAccount); break;
-            case 13: accountMenu.performSplitDeposit(bank.getAccountsForCustomer(currentCustomerId)); break;
+            case 13: accountMenu.applyForLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
+            case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
+            case 17: accountMenu.performSplitDeposit(bank.getAccountsForCustomer(currentCustomerId)); break;
             default: break;
         }
     }
@@ -160,6 +170,16 @@ public class MainMenu {
     }
 
     public void performClose() {
+        for(LoanApplication loan : bank.loans.getPendingApplications()){
+            if(loan.getAccountId() == userAccount.getAccountId()){
+                System.out.println("This account has a pending loan application and cannot be closed");
+                return;
+            }
+        }
+        if(!bank.loans.getRepayableLoans(currentCustomerId, userAccount.getAccountId()).isEmpty()){
+            System.out.println("Please repay all outstanding loans before closing this account");
+            return;
+        }
         try {
             userAccount.close();
             System.out.println(userAccount.getAccountName() + " closed");

@@ -23,13 +23,13 @@ public class BankAccount {
         this.frozen = false;
         this.accountName = "Unnamed Account";
     }
-    
+
     public int getAccountId() {
         return accountId;
     }
 
     public String getAccountName() {
-        return accountName; 
+        return accountName;
     }
 
     public void setAccountName(String name) {
@@ -39,7 +39,7 @@ public class BankAccount {
         accountName = name.trim();
     }
 
-    public void deposit(double amount) {
+    public void deposit(double amount, String... labels) {
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
@@ -50,7 +50,8 @@ public class BankAccount {
             this.balance = BigDecimal.valueOf(this.balance)
                     .add(BigDecimal.valueOf(amount))
                     .doubleValue();
-            transactionHistory.add("Deposit: +" + amount + ", Balance: " + balance);
+            String label = labels.length == 0 ? "Deposit" : labels[0];
+            transactionHistory.add(label + ": +" + amount + ", Balance: " + balance);
         } else {
             throw new IllegalArgumentException();
         }
@@ -58,7 +59,7 @@ public class BankAccount {
 
     // withdraw based on amount taken in parameter, additional check to ensure
     // balance is valid
-    public void withdraw(double amount) {
+    public void withdraw(double amount, String... labels) {
         if (frozen) {
             throw new IllegalStateException("Account is frozen");
         }
@@ -72,7 +73,8 @@ public class BankAccount {
             this.balance = BigDecimal.valueOf(this.balance)
                     .subtract(BigDecimal.valueOf(amount))
                     .doubleValue();
-            transactionHistory.add("Withdrawal: -" + amount + ", Balance: " + balance);
+            String label = labels.length == 0 ? "Withdrawal" : labels[0];
+            transactionHistory.add(label + ": -" + amount + ", Balance: " + balance);
         } else {
             throw new IllegalArgumentException();
         }
@@ -84,9 +86,9 @@ public class BankAccount {
         balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
         other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
         transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
-        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
+        other.transactionHistory
+                .add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
-
 
     public void close() {
         if (closed) {
@@ -185,7 +187,7 @@ public class BankAccount {
                 .add(BigDecimal.valueOf(interestPaid))
                 .doubleValue();
 
-        if(interestPaid > 0){
+        if (interestPaid > 0) {
             transactionHistory.add("Interest added: +" + interestPaid + ", Balance: " + balance);
         }
     }
