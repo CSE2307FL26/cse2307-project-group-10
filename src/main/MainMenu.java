@@ -257,13 +257,11 @@ public class MainMenu {
         while (true) {
             System.out.print("Enter your customer ID (or 0 to go back): ");
             String text = input.readText().trim();
-            if (text.equals("0"))
-                return false;
+            if (text.equals("0")) return false;
             try {
                 int id = Integer.parseInt(text);
                 BankAccount account = accountMenu.selectCustomerAccount(bank, id);
-                if (account == null)
-                    return false;
+                if (account == null) return false;
                 currentCustomerId = id;
                 userAccount = account;
                 return true;
@@ -289,7 +287,11 @@ public class MainMenu {
 
     public void run() {
         while (true) {
-            int role = selectRole();
+            System.out.println("Choose your role:");
+            System.out.println("1. Customer");
+            System.out.println("2. Admin");
+            System.out.println("3. Exit");
+            int role = input.readSelection(3);
             if (role == 1) {
                 runCustomerMenu();
             } else if (role == 2) {
