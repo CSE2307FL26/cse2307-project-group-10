@@ -30,13 +30,13 @@ public class BatchFeeCollector {
 
     // The total this fee would collect. Read-only: does not change any balance or the log.
     public double previewTotal(double fee) {
-        return validate(fee).doubleValue();
+        return exactDouble(previewTotalExact(fee));
     }
 
     // Charges every open account and logs each charge with its Account ID.
     // Returns how many accounts were charged.
     public int collect(double fee) {
-        validate(fee);
+        previewTotalExact(fee);
         List<BankAccount> open = getOpenAccounts();
         for (BankAccount account : open) {
             account.collectFee(fee);
@@ -47,7 +47,7 @@ public class BatchFeeCollector {
     }
 
     // Checks everything before any account is charged, and returns the total.
-    private BigDecimal validate(double fee) {
+    BigDecimal previewTotalExact(double fee) {
         if (!Double.isFinite(fee) || fee <= 0) {
             throw new IllegalArgumentException("Fee must be more than $0.00");
         }
