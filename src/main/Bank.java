@@ -17,6 +17,7 @@ public class Bank {
     final TransferRecipients transferRecipients = new TransferRecipients(accountOwners);
     final BatchFeeCollector batchFees = new BatchFeeCollector(accounts, adminActivity);
     public final LoanRegister loans = new LoanRegister(accountOwners);
+    public final DisputeRegister disputes = new DisputeRegister(accountOwners, adminActivity);
     private int nextCustomerId = 1;
 
     public void collectFee(BankAccount account, double fee) {

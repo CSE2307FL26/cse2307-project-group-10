@@ -6,7 +6,7 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 15;
+    private static final int EXIT_SELECTION = 17;
     private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private BankAccount userAccount;
@@ -16,6 +16,7 @@ public class MainMenu {
     private AccountMenu accountMenu;
     private PinMenu pinMenu;
     private AdminMenu adminMenu;
+    private final DisputeMenu disputeMenu;
 
     public MainMenu() {
         this.bank = new Bank();
@@ -23,6 +24,7 @@ public class MainMenu {
         this.input = new InputReader(new Scanner(System.in));
         this.pinMenu = new PinMenu(input, new PinRegistry());
         this.accountMenu = new AccountMenu(input, pinMenu);
+        this.disputeMenu = new DisputeMenu(input, bank.disputes);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -44,6 +46,8 @@ public class MainMenu {
         System.out.println("12. Deposit foreign currency");
         System.out.println("13. Apply for a loan on the current account");
         System.out.println("14. Repay a loan on the current account");
+        System.out.println("15. Dispute a transaction");
+        System.out.println("16. View disputes for the current account");
         System.out.println(EXIT_SELECTION + ". Back to role selection");
     }
 
@@ -71,6 +75,8 @@ public class MainMenu {
             case 12: accountMenu.performForeignDeposit(userAccount); break;
             case 13: accountMenu.applyForLoan(bank.loans, currentCustomerId, userAccount); break;
             case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
+            case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
             default: break;
         }
     }
