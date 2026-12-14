@@ -40,7 +40,7 @@ public final class SplitDeposit {
             if (share.signum() == 0) {
                 throw new IllegalArgumentException("Deposit is too small to split this way");
             }
-            result.add(share.doubleValue());
+            result.add(BatchFeeCollector.exactDouble(share));
         }
         return result;
     }
@@ -54,19 +54,36 @@ public final class SplitDeposit {
             throw new IllegalArgumentException("Each account can only be chosen once");
         }
         List<Double> shares = calculateShares(amount, percents);
-        for (BankAccount account : accounts) {
-            if (account.isClosed()) {
-                throw new IllegalStateException(account.getAccountName() + " is closed");
-            }
-            if (account.isFrozen()) {
-                throw new IllegalStateException(account.getAccountName() + " is frozen");
-            }
+        for (int i = 0; i < accounts.size(); i++) {
+        validateCredit(accounts.get(i), shares.get(i));
         }
 
         for (int i = 0; i < accounts.size(); i++) {
             accounts.get(i).deposit(shares.get(i));
         }
         return shares;
+        }
+
+    static double parseAmount(String text) {
+    BigDecimal entered = new BigDecimal(text.trim());
+    double amount = BatchFeeCollector.exactDouble(entered);
+    validateAmount(amount);
+    return amount;
+    }
+
+    private static void validateCredit(BankAccount account, double share) {
+    if (account.isClosed()) {
+        throw new IllegalStateException(account.getAccountName() + " is closed");
+    }
+    if (account.isFrozen()) {
+        throw new IllegalStateException(account.getAccountName() + " is frozen");
+    }
+    double balance = account.getBalance();
+    if (!Double.isFinite(balance)) {
+        throw new IllegalStateException("Invalid balance for " + account.getAccountName());
+    }
+    BigDecimal after = BigDecimal.valueOf(balance).add(BigDecimal.valueOf(share));
+    BatchFeeCollector.exactDouble(after);
     }
 
     private static void validateAmount(double amount) {
