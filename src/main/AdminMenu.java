@@ -5,12 +5,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-private static final int BACK_SELECTION = 16;
+private static final int BACK_SELECTION = 17;
 
     private Bank bank;
     private InputReader input;
     private AccountMenu accountMenu;
     private BankAccount selectedAccount;
+    private final BatchFeeMenu batchFeeMenu;
     private final DisputeMenu disputeMenu;
 
     public AdminMenu(Bank bank, InputReader input, AccountMenu accountMenu) {
@@ -18,6 +19,7 @@ private static final int BACK_SELECTION = 16;
         this.input = input;
         this.accountMenu = accountMenu;
         this.selectedAccount = bank.getAccount(0);
+        this.batchFeeMenu = new BatchFeeMenu(bank.batchFees, input);
         this.disputeMenu = new DisputeMenu(input, bank.disputes);
     }
 
@@ -53,6 +55,7 @@ private static final int BACK_SELECTION = 16;
         System.out.println("13. Reopen a closed account");
         System.out.println("14. Review pending loan applications");
         System.out.println("15. Review pending disputes");
+        System.out.println("16. Batch fee collection");
         System.out.println(BACK_SELECTION + ". Back to role selection");
     }
 
@@ -73,6 +76,7 @@ private static final int BACK_SELECTION = 16;
             case 13: accountMenu.performReopen(bank); break;
             case 14: reviewPendingLoans(); break;
             case 15: disputeMenu.reviewPending(); break;
+            case 16: batchFeeMenu.run(); break;  
             default: break;
         }
     }
