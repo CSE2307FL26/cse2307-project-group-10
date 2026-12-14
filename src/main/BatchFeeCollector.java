@@ -60,13 +60,28 @@ public class BatchFeeCollector {
         if (total.compareTo(LARGEST_AMOUNT) > 0) {
             throw new IllegalArgumentException("Total fees are too large");
         }
-        for (BankAccount account : open) {
-            BigDecimal after = BigDecimal.valueOf(account.getBalance()).subtract(amount);
-            if (after.abs().compareTo(LARGEST_AMOUNT) > 0) {
-                throw new IllegalArgumentException(String.format("Fee is too large for %s (Account ID: %d)",
-                        account.getAccountName(), account.getAccountId()));
-            }
+                for (BankAccount account : open) {
+            checkBalanceAfterFee(account, amount);
         }
         return total;
+    }
+
+    private void checkBalanceAfterFee(BankAccount account, BigDecimal amount) {
+        BigDecimal after = BigDecimal.valueOf(account.getBalance()).subtract(amount);
+        if (after.abs().compareTo(LARGEST_AMOUNT) > 0) {
+            throw new IllegalArgumentException(String.format(
+                    "Fee is too large for %s (Account ID: %d)",
+                    account.getAccountName(), account.getAccountId()));
+        }
+        exactDouble(after);
+    }
+
+    private double exactDouble(BigDecimal amount) {
+        double value = amount.doubleValue();
+        if (!Double.isFinite(value) || BigDecimal.valueOf(value).compareTo(amount) != 0) {
+            throw new IllegalArgumentException(
+                    "Amount cannot be stored exactly to the cent");
+        }
+        return value;
     }
 }
