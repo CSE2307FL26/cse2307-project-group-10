@@ -23,8 +23,8 @@ import org.junit.jupiter.api.Test;
 public class BatchFeeTest {
 
     //Admin menu option numbers. Update these if the admin menu changes.
-    private static final String ADMIN_BATCH_FEE = "15";
-    private static final String ADMIN_BACK = "16";
+    private static final String ADMIN_BATCH_FEE = "16";
+    private static final String ADMIN_BACK = "17";
     private static final String ADMIN_VIEW_LOG = "3";
 
     private final List<BankAccount> accounts = new ArrayList<>();
