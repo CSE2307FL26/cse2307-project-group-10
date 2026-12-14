@@ -54,14 +54,6 @@ public class MainMenu {
         System.out.println(EXIT_SELECTION + ". Back to role selection");
     }
 
-    private int selectRole() {
-        System.out.println("Choose your role:");
-        System.out.println("1. Customer");
-        System.out.println("2. Admin");
-        System.out.println("3. Exit");
-        return input.readSelection(3);
-    }
-
     public void processInput(int selection) {
         switch (selection) {
             case 1: performDeposit(); break;
