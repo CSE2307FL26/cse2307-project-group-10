@@ -6,7 +6,7 @@ import java.util.Scanner;
 
 public class MainMenu {
 
-    private static final int EXIT_SELECTION = 17;
+    private static final int EXIT_SELECTION = 18;
     private static final int MAX_SELECTION = EXIT_SELECTION;
 
     private BankAccount userAccount;
@@ -17,6 +17,7 @@ public class MainMenu {
     private PinMenu pinMenu;
     private AdminMenu adminMenu;
     private final DisputeMenu disputeMenu;
+    private final SplitDepositMenu splitDepositMenu;
 
     public MainMenu() {
         this.bank = new Bank();
@@ -25,6 +26,7 @@ public class MainMenu {
         this.pinMenu = new PinMenu(input, new PinRegistry());
         this.accountMenu = new AccountMenu(input, pinMenu);
         this.disputeMenu = new DisputeMenu(input, bank.disputes);
+        this.splitDepositMenu = new SplitDepositMenu(input);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -48,15 +50,8 @@ public class MainMenu {
         System.out.println("14. Repay a loan on the current account");
         System.out.println("15. Dispute a transaction");
         System.out.println("16. View disputes for the current account");
+        System.out.println("17. Split deposit by percentage across accounts");
         System.out.println(EXIT_SELECTION + ". Back to role selection");
-    }
-
-    private int selectRole() {
-        System.out.println("Choose your role:");
-        System.out.println("1. Customer");
-        System.out.println("2. Admin");
-        System.out.println("3. Exit");
-        return input.readSelection(3);
     }
 
     public void processInput(int selection) {
@@ -77,6 +72,7 @@ public class MainMenu {
             case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
             case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
             case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
+            case 17: splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId)); break;
             default: break;
         }
     }
@@ -253,13 +249,11 @@ public class MainMenu {
         while (true) {
             System.out.print("Enter your customer ID (or 0 to go back): ");
             String text = input.readText().trim();
-            if (text.equals("0"))
-                return false;
+            if (text.equals("0")) return false;
             try {
                 int id = Integer.parseInt(text);
                 BankAccount account = accountMenu.selectCustomerAccount(bank, id);
-                if (account == null)
-                    return false;
+                if (account == null) return false;
                 currentCustomerId = id;
                 userAccount = account;
                 return true;
@@ -285,7 +279,11 @@ public class MainMenu {
 
     public void run() {
         while (true) {
-            int role = selectRole();
+            System.out.println("Choose your role:");
+            System.out.println("1. Customer");
+            System.out.println("2. Admin");
+            System.out.println("3. Exit");
+            int role = input.readSelection(3);
             if (role == 1) {
                 runCustomerMenu();
             } else if (role == 2) {
