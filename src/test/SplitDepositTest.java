@@ -207,6 +207,46 @@ public class SplitDepositTest {
         "17", "100", "half", "18", "3");
         assertTrue(out.contains("Percentages must be whole numbers. No money was deposited."));
     }
+    @Test
+    public void testMenuRejectsAmountThatWouldRound() {
+        String out = runApp(
+            "1", "2", "Alex", "1234", "1234",
+            "3", "4321", "4321",
+            "17", "100000000000000.01", "6", "18", "3");
+        assertTrue(out.contains("No money was deposited."));
+        assertTrue(out.contains("Total balance: $0.00"));
+    }
+
+    @Test
+    public void testRejectsShareThatWouldRound() {
+        assertThrows(IllegalArgumentException.class, () ->
+            SplitDeposit.calculateShares(200_000_000_000_000.06, List.of(60, 40)));
+    }
+
+    @Test
+    public void testLostCentPreventsPartialDeposit() {
+        assertSplitRejected(1e15, 0.02);
+    }
+
+    @Test
+    public void testOverflowPreventsPartialDeposit() {
+        assertSplitRejected(1.7e308, 1e308);
+    }
+
+    private void assertSplitRejected(double secondBalance, double amount) {
+    BankAccount first = new BankAccount();
+    BankAccount second = new BankAccount();
+    second.deposit(secondBalance);
+    List<String> history = second.getTransactionHistory();
+
+    assertThrows(IllegalArgumentException.class, () ->
+            SplitDeposit.deposit(amount, List.of(first, second), List.of(50, 50)));
+
+    assertEquals(0.0, first.getBalance());
+    assertEquals(secondBalance, second.getBalance());
+    assertTrue(first.getTransactionHistory().isEmpty());
+    assertEquals(history, second.getTransactionHistory());
+    }
 
     //Types each line as if the user entered it and returns everything the app printed
     private String runApp(String... lines) {
