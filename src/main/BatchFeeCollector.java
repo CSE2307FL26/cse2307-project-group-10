@@ -76,7 +76,7 @@ public class BatchFeeCollector {
         exactDouble(after);
     }
 
-    private double exactDouble(BigDecimal amount) {
+    static double exactDouble(BigDecimal amount) {
         double value = amount.doubleValue();
         if (!Double.isFinite(value) || BigDecimal.valueOf(value).compareTo(amount) != 0) {
             throw new IllegalArgumentException(
