@@ -163,17 +163,20 @@ public class SplitDepositTest {
     @Test
     public void testCustomerMenuSplitsDeposit() {
         String out = runApp(
-                "1", "2", "Alex",       
-                "3",                    //create Account 2
-                "13", "100", "60", "40", //split $100: 60% / 40%
-                "14", "3");             //back to roles, exit
+        "1", "2", "Alex", "1234", "1234",
+        "3", "4321", "4321",
+        "17", "100", "60", "40", "18", "3");
         assertTrue(out.contains("Deposited $60.00 into Account 1 (60%)"));
         assertTrue(out.contains("Deposited $40.00 into Account 2 (40%)"));
     }
 
     @Test
     public void testCustomerMenuSkipsAccountsGivenZero() {
-        String out = runApp("1", "2", "Alex", "3", "3", "13", "50", "50", "0", "50","14", "3");
+        String out = runApp(
+        "1", "2", "Alex", "1234", "1234",
+        "3", "4321", "4321",
+        "3", "4567", "4567",
+        "17", "50", "50", "0", "50", "18", "3");
         assertTrue(out.contains("Deposited $25.00 into Account 1 (50%)"));
         assertTrue(out.contains("Deposited $25.00 into Account 3 (50%)"));
         assertFalse(out.contains("into Account 2"));
@@ -181,19 +184,27 @@ public class SplitDepositTest {
 
     @Test
     public void testCustomerMenuNeedsTwoAccounts() {
-        String out = runApp("1", "2", "Alex", "13", "14", "3");
+       String out = runApp(
+        "1", "2", "Alex", "1234", "1234",
+        "17", "18", "3");
         assertTrue(out.contains("You need at least two open, unfrozen accounts to split a deposit."));
     }
 
     @Test
     public void testCustomerMenuRejectsBadPercentages() {
-        String out = runApp("1", "2", "Alex", "3","13", "100", "50", "40", "14", "3");
+        String out = runApp(
+        "1", "2", "Alex", "1234", "1234",
+        "3", "4321", "4321",
+        "17", "100", "50", "40", "18", "3");
         assertTrue(out.contains("Percentages must add up to 100. No money was deposited."));
     }
 
     @Test
     public void testCustomerMenuRejectsNonNumberPercentage() {
-        String out = runApp("1", "2", "Alex", "3","13", "100", "half","14", "3");
+        String out = runApp(
+        "1", "2", "Alex", "1234", "1234",
+        "3", "4321", "4321",
+        "17", "100", "half", "18", "3");
         assertTrue(out.contains("Percentages must be whole numbers. No money was deposited."));
     }
 
