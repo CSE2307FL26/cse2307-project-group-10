@@ -29,12 +29,18 @@ public final class SplitDeposit {
             assigned = assigned.add(share);
         }
 
-        BigDecimal leftover = total.subtract(assigned);
+                distributeLeftoverCents(shares, total.subtract(assigned));
+        return toExactShares(shares);
+    }
+
+    private static void distributeLeftoverCents(List<BigDecimal> shares, BigDecimal leftover) {
         for (int i = 0; leftover.signum() > 0; i = (i + 1) % shares.size()) {
             shares.set(i, shares.get(i).add(CENT));
             leftover = leftover.subtract(CENT);
         }
+    }
 
+    private static List<Double> toExactShares(List<BigDecimal> shares) {
         List<Double> result = new ArrayList<>();
         for (BigDecimal share : shares) {
             if (share.signum() == 0) {
