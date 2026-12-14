@@ -37,7 +37,10 @@ public class AccountReport {
         ArrayList<String> summaries = new ArrayList<>();
         for (int i = 0; i < bank.getAccountCount(); i++) {
             BankAccount account = bank.getAccount(i);
-            String status = account.isClosed() ? " (closed)" : "";
+            String status = "";
+            if (account.isClosed()) {
+                status = " (closed)";
+            }
             String summary = "Account " + (i + 1) + status
                     + "\nName: " + account.getAccountName()
                     + "\nBalance: $" + String.format("%.2f", account.getBalance());

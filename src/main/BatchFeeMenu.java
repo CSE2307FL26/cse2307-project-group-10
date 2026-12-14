@@ -68,6 +68,10 @@ public class BatchFeeMenu {
 
     // Shows negative amounts as -$5.00 instead of $-5.00
     private static String money(double amount) {
-        return (amount < 0 ? "-$" : "$") + String.format("%.2f", Math.abs(amount));
+        String sign = "$";
+        if (amount < 0) {
+            sign = "-$";
+        }
+        return sign + String.format("%.2f", Math.abs(amount));
     }
 }

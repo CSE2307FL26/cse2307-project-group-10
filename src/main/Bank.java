@@ -16,14 +16,14 @@ public class Bank {
     final Set<BankAccount> linkedAccounts = Collections.unmodifiableSet(accountOwners.keySet());
     final TransferRecipients transferRecipients = new TransferRecipients(accountOwners);
     final BatchFeeCollector batchFees = new BatchFeeCollector(accounts, adminActivity);
-    public final LoanRegister loans = new LoanRegister(accountOwners);
-    public final DisputeRegister disputes = new DisputeRegister(accountOwners, adminActivity);
+    private final LoanRegister loans = new LoanRegister(accountOwners);
+    private final DisputeRegister disputes = new DisputeRegister(accountOwners, adminActivity);
     private int nextCustomerId = 1;
 
     public void collectFee(BankAccount account, double fee) {
         account.collectFee(fee);
-        adminActivity.add(String.format(
-                "Charged a $%.2f fee to %s.", fee, account.getAccountName()));
+        adminActivity.add(String.format("Charged a $%.2f fee to %s (Account ID: %d).",
+                fee, account.getAccountName(), account.getAccountId()));
     }
 
     public void applyInterest(BankAccount account, double rate) {
@@ -31,28 +31,36 @@ public class Bank {
         account.applyInterest(rate);
         double interestPaid = account.getBalance() - balanceBefore;
 
-        adminActivity.add(String.format(
-                "Paid $%.2f in interest to %s.", interestPaid, account.getAccountName()));
+        adminActivity.add(String.format("Paid $%.2f in interest to %s (Account ID: %d).", interestPaid, account.getAccountName(), account.getAccountId()));
     }
 
     public void freezeAccount(BankAccount account) {
         account.freeze();
-        adminActivity.add("Froze " + account.getAccountName() + ".");
+        adminActivity.add(String.format("Froze %s (Account ID: %d).",
+                account.getAccountName(), account.getAccountId()));
     }
 
     public void reopenAccount(BankAccount account) {
         account.reopen();
-        adminActivity.add("Reopened " + account.getAccountName() + ".");
+        adminActivity.add(String.format("Reopened %s (Account ID: %d).",
+                account.getAccountName(), account.getAccountId()));
     }
 
     public void unfreezeAccount(BankAccount account) {
         account.unfreeze();
-        adminActivity.add("Unfroze " + account.getAccountName() + ".");
+        adminActivity.add(String.format("Unfroze %s (Account ID: %d).",
+                account.getAccountName(), account.getAccountId()));
     }
     public void setWithdrawalLimit(BankAccount account, WithdrawalLimit limit) {
         account.setWithdrawalLimit(limit);
         adminActivity.add("Set withdrawal limit for Account ID " + account.getAccountId()
                 + " to " + limit.describe() + ".");
+    }
+    public LoanRegister getLoans() {
+        return loans;
+    }
+    public DisputeRegister getDisputes() {
+        return disputes;
     }
     public List<String> getAdminActivityLog() {
         return new ArrayList<>(adminActivity);

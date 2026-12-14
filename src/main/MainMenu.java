@@ -18,6 +18,7 @@ public class MainMenu {
     private AdminMenu adminMenu;
     private final DisputeMenu disputeMenu;
     private final SplitDepositMenu splitDepositMenu;
+    private final LoanMenu loanMenu;
 
     public MainMenu() {
         this.bank = new Bank();
@@ -25,15 +26,20 @@ public class MainMenu {
         this.input = new InputReader(new Scanner(System.in));
         this.pinMenu = new PinMenu(input, new PinRegistry());
         this.accountMenu = new AccountMenu(input, pinMenu);
-        this.disputeMenu = new DisputeMenu(input, bank.disputes);
+        this.disputeMenu = new DisputeMenu(input, bank.getDisputes());
+        this.loanMenu = new LoanMenu(bank.getLoans(), input);
         this.splitDepositMenu = new SplitDepositMenu(input);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
-    public void displayOptions() {
+    private void printHeader() {
         System.out.println("Welcome to the 237 Bank App!");
         System.out.printf("Current account: %s (Account ID: %d)%n",
                 userAccount.getAccountName(), userAccount.getAccountId());
+    }
+
+    public void displayOptions() {
+        printHeader();
         System.out.println("1. Make a deposit");
         System.out.println("2. View transaction history");
         System.out.println("3. Create a new account");
@@ -68,8 +74,8 @@ public class MainMenu {
             case 10: performProjectBalance(); break;
             case 11: accountMenu.performSavingsGoal(userAccount); break;
             case 12: accountMenu.performForeignDeposit(userAccount); break;
-            case 13: accountMenu.applyForLoan(bank.loans, currentCustomerId, userAccount); break;
-            case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
+            case 13: loanMenu.apply(currentCustomerId, userAccount); break;
+            case 14: loanMenu.repay(currentCustomerId, userAccount); break;
             case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
             case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
             case 17: splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId)); break;
@@ -164,13 +170,13 @@ public class MainMenu {
     }
 
     public void performClose() {
-        for(LoanApplication loan : bank.loans.getPendingApplications()){
+        for(LoanApplication loan : bank.getLoans().getPendingApplications()){
             if(loan.getAccountId() == userAccount.getAccountId()){
                 System.out.println("This account has a pending loan application and cannot be closed");
                 return;
             }
         }
-        if(!bank.loans.getRepayableLoans(currentCustomerId, userAccount.getAccountId()).isEmpty()){
+        if(!bank.getLoans().getRepayableLoans(currentCustomerId, userAccount.getAccountId()).isEmpty()){
             System.out.println("Please repay all outstanding loans before closing this account");
             return;
         }

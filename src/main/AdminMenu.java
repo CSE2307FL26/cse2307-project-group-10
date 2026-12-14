@@ -1,11 +1,10 @@
 package main;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 public class AdminMenu {
-private static final int BACK_SELECTION = 17;
+    private static final int BACK_SELECTION = 17;
 
     private Bank bank;
     private InputReader input;
@@ -13,6 +12,7 @@ private static final int BACK_SELECTION = 17;
     private BankAccount selectedAccount;
     private final BatchFeeMenu batchFeeMenu;
     private final DisputeMenu disputeMenu;
+    private final LoanMenu loanMenu;
 
     public AdminMenu(Bank bank, InputReader input, AccountMenu accountMenu) {
         this.bank = bank;
@@ -20,7 +20,8 @@ private static final int BACK_SELECTION = 17;
         this.accountMenu = accountMenu;
         this.selectedAccount = bank.getAccount(0);
         this.batchFeeMenu = new BatchFeeMenu(bank.batchFees, input);
-        this.disputeMenu = new DisputeMenu(input, bank.disputes);
+        this.disputeMenu = new DisputeMenu(input, bank.getDisputes());
+        this.loanMenu = new LoanMenu(bank.getLoans(), input);
     }
 
     public BankAccount run(BankAccount currentAccount) {
@@ -35,11 +36,17 @@ private static final int BACK_SELECTION = 17;
         return selectedAccount;
     }
 
-    private void displayOptions() {
-        String frozenLabel = selectedAccount.isFrozen() ? " (frozen)" : "";
+    private void printHeader() {
+        String frozenLabel = "";
+        if (selectedAccount.isFrozen()) {
+            frozenLabel = " (frozen)";
+        }
         System.out.println("Admin Menu");
-        System.out.printf("Account: %s (Account ID: %d)%s%n",
-                selectedAccount.getAccountName(), selectedAccount.getAccountId(), frozenLabel);
+        System.out.printf("Account: %s (Account ID: %d)%s%n", selectedAccount.getAccountName(), selectedAccount.getAccountId(), frozenLabel);
+    }
+
+    private void displayOptions() {
+        printHeader();
         System.out.println("1. Collect a fee");
         System.out.println("2. Apply interest");
         System.out.println("3. View activity log");
@@ -74,50 +81,10 @@ private static final int BACK_SELECTION = 17;
             case 11: performSetWithdrawalLimit(); break;
             case 12: accountMenu.displayAccountsBelowMinimum(bank); break;
             case 13: accountMenu.performReopen(bank); break;
-            case 14: reviewPendingLoans(); break;
+            case 14: loanMenu.reviewPending(); break;
             case 15: disputeMenu.reviewPending(); break;
             case 16: batchFeeMenu.run(); break;  
             default: break;
-        }
-    }
-
-    private void reviewPendingLoans() {
-        List<LoanApplication> pending = bank.loans.getPendingApplications();
-        if (pending.isEmpty()) {
-            System.out.println("No pending loan applications.");
-            return;
-        }
-        LoanApplication selected = choosePendingLoan(pending);
-        if (selected != null) {
-            approveSelectedLoan(selected);
-        }
-    }
-
-    private LoanApplication choosePendingLoan(List<LoanApplication> pending) {
-        System.out.println("Pending loan applications:");
-        for (int i = 0; i < pending.size(); i++) {
-            LoanApplication loan = pending.get(i);
-            System.out.printf("%d. Customer ID %d | Account ID %d | $%.2f%n",
-                    i + 1, loan.getCustomerId(), loan.getAccountId(), loan.getAmount());
-        }
-        int back = pending.size() + 1;
-        System.out.println(back + ". Back to Admin Menu");
-        int choice = input.readSelection(back);
-        return choice == back ? null : pending.get(choice - 1);
-    }
-
-    private void approveSelectedLoan(LoanApplication loan) {
-        System.out.printf("Approve $%.2f for customer ID %d, account ID %d?%n",
-                loan.getAmount(), loan.getCustomerId(), loan.getAccountId());
-        if (!confirmPayment()) {
-            return;
-        }
-        try {
-            bank.loans.approve(loan);
-            System.out.printf("Loan approved. $%.2f paid to account ID %d.%n",
-                    loan.getAmount(), loan.getAccountId());
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println(e.getMessage() + ". Loan was not approved.");
         }
     }
   

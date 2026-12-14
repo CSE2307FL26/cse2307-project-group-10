@@ -50,7 +50,10 @@ public class BankAccount {
             this.balance = BigDecimal.valueOf(this.balance)
                     .add(BigDecimal.valueOf(amount))
                     .doubleValue();
-            String label = labels.length == 0 ? "Deposit" : labels[0];
+            String label = "Deposit";
+            if (labels.length > 0) {
+                label = labels[0];
+            }
             transactionHistory.add(label + ": +" + amount + ", Balance: " + balance);
         } else {
             throw new IllegalArgumentException();
@@ -69,19 +72,19 @@ public class BankAccount {
         if (!withdrawalLimit.allows(amount)) {
             throw new IllegalStateException("Amount is over the withdrawal limit of " + withdrawalLimit.describe());
         }        
-        if (amount > 0 && amount <= this.balance) {
-            this.balance = BigDecimal.valueOf(this.balance)
-                    .subtract(BigDecimal.valueOf(amount))
-                    .doubleValue();
-            String label = labels.length == 0 ? "Withdrawal" : labels[0];
-            transactionHistory.add(label + ": -" + amount + ", Balance: " + balance);
-        } else {
+        if (!(amount > 0 && amount <= this.balance)) {
             throw new IllegalArgumentException();
         }
-    }
+        this.balance = BigDecimal.valueOf(this.balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+        String label = "Withdrawal";
+        if (labels.length > 0) {
+            label = labels[0];
+        }
+        transactionHistory.add(label + ": -" + amount + ", Balance: " + balance);
+        }
 
     public void transferTo(BankAccount other, double amount) {
-        TransferValidator.validate(this, other, amount);
+        new TransferValidator(this, other, amount).validate();
 
         balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
         other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
@@ -97,8 +100,11 @@ public class BankAccount {
         if (frozen) {
             throw new IllegalStateException("Account is frozen");
         }
-        if (balance != 0) {
-            throw new IllegalStateException("Account still has money");
+        if (balance > 0) {
+    throw new IllegalStateException("Account still has money");
+        }
+        if (balance < 0) {
+    throw new IllegalStateException("Account has a negative balance. Please deposit to bring it to $0.00 first");
         }
         closed = true;
     }

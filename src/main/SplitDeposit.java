@@ -12,14 +12,23 @@ public final class SplitDeposit {
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal CENT = new BigDecimal("0.01");
 
-    private SplitDeposit() {
+    private final BigDecimal total;
+    private final List<Integer> percents;
+
+    // Checks the amount and percentages once, when the split is created.
+    public SplitDeposit(double amount, List<Integer> percents) {
+        validateAmount(amount);
+        validatePercents(percents);
+        this.total = BigDecimal.valueOf(amount);
+        this.percents = new ArrayList<>(percents);
     }
 
     public static List<Double> calculateShares(double amount, List<Integer> percents) {
-        validateAmount(amount);
-        validatePercents(percents);
+        return new SplitDeposit(amount, percents).getShares();
+    }
 
-        BigDecimal total = BigDecimal.valueOf(amount);
+    // Each account's share, rounded down to the cent; leftover cents go to the first accounts.
+    public List<Double> getShares() {
         List<BigDecimal> shares = new ArrayList<>();
         BigDecimal assigned = BigDecimal.ZERO;
         for (int percent : percents) {
@@ -28,8 +37,7 @@ public final class SplitDeposit {
             shares.add(share);
             assigned = assigned.add(share);
         }
-
-                distributeLeftoverCents(shares, total.subtract(assigned));
+        distributeLeftoverCents(shares, total.subtract(assigned));
         return toExactShares(shares);
     }
 
@@ -59,37 +67,41 @@ public final class SplitDeposit {
         if (new HashSet<>(accounts).size() != accounts.size()) {
             throw new IllegalArgumentException("Each account can only be chosen once");
         }
-        List<Double> shares = calculateShares(amount, percents);
-        for (int i = 0; i < accounts.size(); i++) {
-        validateCredit(accounts.get(i), shares.get(i));
-        }
+        return new SplitDeposit(amount, percents).depositInto(accounts);
+    }
 
+    // Deposits this split into the given accounts, in the same order as the percentages.
+    public List<Double> depositInto(List<BankAccount> accounts) {
+        List<Double> shares = getShares();
+        for (int i = 0; i < accounts.size(); i++) {
+            validateCredit(accounts.get(i), shares.get(i));
+        }
         for (int i = 0; i < accounts.size(); i++) {
             accounts.get(i).deposit(shares.get(i));
         }
         return shares;
-        }
+    }
 
     static double parseAmount(String text) {
-    BigDecimal entered = new BigDecimal(text.trim());
-    double amount = BatchFeeCollector.exactDouble(entered);
-    validateAmount(amount);
-    return amount;
+        BigDecimal entered = new BigDecimal(text.trim());
+        double amount = BatchFeeCollector.exactDouble(entered);
+        validateAmount(amount);
+        return amount;
     }
 
     private static void validateCredit(BankAccount account, double share) {
-    if (account.isClosed()) {
-        throw new IllegalStateException(account.getAccountName() + " is closed");
-    }
-    if (account.isFrozen()) {
-        throw new IllegalStateException(account.getAccountName() + " is frozen");
-    }
-    double balance = account.getBalance();
-    if (!Double.isFinite(balance)) {
-        throw new IllegalStateException("Invalid balance for " + account.getAccountName());
-    }
-    BigDecimal after = BigDecimal.valueOf(balance).add(BigDecimal.valueOf(share));
-    BatchFeeCollector.exactDouble(after);
+        if (account.isClosed()) {
+            throw new IllegalStateException(account.getAccountName() + " is closed");
+        }
+        if (account.isFrozen()) {
+            throw new IllegalStateException(account.getAccountName() + " is frozen");
+        }
+        double balance = account.getBalance();
+        if (!Double.isFinite(balance)) {
+            throw new IllegalStateException("Invalid balance for " + account.getAccountName());
+        }
+        BigDecimal after = BigDecimal.valueOf(balance).add(BigDecimal.valueOf(share));
+        BatchFeeCollector.exactDouble(after);
     }
 
     private static void validateAmount(double amount) {

@@ -35,7 +35,7 @@ public class BankTest {
         account.withdraw(25);
         account.deposit(10);
         String secondTransaction = account.getTransactionHistory().get(1);
-        TransactionDispute dispute = manager.disputes.submit(alex.getId(), account, 2,
+        TransactionDispute dispute = manager.getDisputes().submit(alex.getId(), account, 2,
                 "I do not recognize the withdrawl.");
         assertEquals(2, dispute.getTransactionNumber());
         assertEquals(secondTransaction, dispute.getTransactionDescription());
@@ -50,13 +50,13 @@ public class BankTest {
         manager.createAccountForCustomer(otherAlex.getId());
         ownersAccount.deposit(100);
         assertThrows(IllegalArgumentException.class,
-                () -> manager.disputes.submit(otherAlex.getId(), ownersAccount, 1, "Unknown deposit."));
+                () -> manager.getDisputes().submit(otherAlex.getId(), ownersAccount, 1, "Unknown deposit."));
     }
 
     private TransactionDispute disputeNewDeposit(int id, BankAccount account, double amount) {
         account.deposit(amount);
         int number = account.getTransactionHistory().size();
-        return manager.disputes.submit(id, account, number, "Unrecognized deposit");
+        return manager.getDisputes().submit(id, account, number, "Unrecognized deposit");
     }
 
     @Test
@@ -66,8 +66,8 @@ public class BankTest {
         BankAccount second = manager.createAccountForCustomer(id);
         TransactionDispute firstDispute = disputeNewDeposit(id, first, 300);
         TransactionDispute secondDispute = disputeNewDeposit(id, second, 30);
-        assertEquals(List.of(firstDispute), manager.disputes.getDisputesForAccount(id, first));
-        assertEquals(List.of(secondDispute), manager.disputes.getDisputesForAccount(id, second));
+        assertEquals(List.of(firstDispute), manager.getDisputes().getDisputesForAccount(id, first));
+        assertEquals(List.of(secondDispute), manager.getDisputes().getDisputesForAccount(id, second));
     }
 
     @Test
@@ -81,9 +81,9 @@ public class BankTest {
         original.withdraw(25.00);
         other.deposit(50.00);
 
-        TransactionDispute dispute = manager.disputes.submit(
+        TransactionDispute dispute = manager.getDisputes().submit(
                 ownerId, original, 2, "I was overcharged by $5.");
-        manager.disputes.review(dispute, TransactionDispute.Status.APPROVED, 5.00);
+        manager.getDisputes().review(dispute, TransactionDispute.Status.APPROVED, 5.00);
 
         assertEquals(80.00, original.getBalance(), 0.001);
         assertEquals(50.00, other.getBalance(), 0.001);
@@ -96,15 +96,15 @@ public class BankTest {
         BankAccount account = manager.createAccountForCustomer(id);
         account.deposit(100.00);
         account.withdraw(25.00);
-        TransactionDispute dispute = manager.disputes.submit(id, account, 2, "Overcharged by $5.");
+        TransactionDispute dispute = manager.getDisputes().submit(id, account, 2, "Overcharged by $5.");
         account.freeze();
 
         assertThrows(IllegalStateException.class,
-                () -> manager.disputes.review(dispute, TransactionDispute.Status.APPROVED, 5.00));
+                () -> manager.getDisputes().review(dispute, TransactionDispute.Status.APPROVED, 5.00));
 
         assertEquals(75.00, account.getBalance(), 0.001);
         assertEquals(TransactionDispute.Status.PENDING, dispute.getStatus());
-        assertEquals(List.of(dispute), manager.disputes.getPendingDisputes());
+        assertEquals(List.of(dispute), manager.getDisputes().getPendingDisputes());
     }
 
     @Test
@@ -113,9 +113,9 @@ public class BankTest {
         BankAccount account = manager.createAccountForCustomer(id);
         TransactionDispute approved = disputeNewDeposit(id, account, 25);
         TransactionDispute pending = disputeNewDeposit(id, account, 10);
-        manager.disputes.review(approved, TransactionDispute.Status.APPROVED, 5.00);
+        manager.getDisputes().review(approved, TransactionDispute.Status.APPROVED, 5.00);
 
-        List<TransactionDispute> result = manager.disputes.getDisputesForAccount(id, account);
+        List<TransactionDispute> result = manager.getDisputes().getDisputesForAccount(id, account);
         assertEquals(List.of(approved, pending), result);
         assertEquals(TransactionDispute.Status.APPROVED, result.get(0).getStatus());
         assertEquals(TransactionDispute.Status.PENDING, result.get(1).getStatus());
@@ -126,9 +126,9 @@ public class BankTest {
         int id = manager.createCustomer("Alex").getId();
         BankAccount account = manager.createAccountForCustomer(id);
         TransactionDispute dispute = disputeNewDeposit(id, account, 50);
-        manager.disputes.review(dispute, TransactionDispute.Status.REJECTED);
+        manager.getDisputes().review(dispute, TransactionDispute.Status.REJECTED);
 
-        List<TransactionDispute> result = manager.disputes.getDisputesForAccount(id, account);
+        List<TransactionDispute> result = manager.getDisputes().getDisputesForAccount(id, account);
         assertEquals(List.of(dispute), result);
         assertEquals(TransactionDispute.Status.REJECTED, result.get(0).getStatus());
     }
@@ -140,8 +140,8 @@ public class BankTest {
         TransactionDispute first = disputeNewDeposit(id, account, 25);
 
         assertThrows(IllegalArgumentException.class,
-                () -> manager.disputes.submit(id, account, 1, "Different reason"));
-        assertEquals(List.of(first), manager.disputes.getPendingDisputes());
+                () -> manager.getDisputes().submit(id, account, 1, "Different reason"));
+        assertEquals(List.of(first), manager.getDisputes().getPendingDisputes());
     }
 
     @Test
@@ -151,8 +151,8 @@ public class BankTest {
         account.deposit(25);
 
         assertThrows(IllegalArgumentException.class,
-                () -> manager.disputes.submit(id, account, 1, "   "));
-        assertTrue(manager.disputes.getPendingDisputes().isEmpty());
+                () -> manager.getDisputes().submit(id, account, 1, "   "));
+        assertTrue(manager.getDisputes().getPendingDisputes().isEmpty());
     }
 
     @Test
@@ -160,10 +160,10 @@ public class BankTest {
         int id = manager.createCustomer("Alex").getId();
         BankAccount account = manager.createAccountForCustomer(id);
         TransactionDispute dispute = disputeNewDeposit(id, account, 25);
-        manager.disputes.review(dispute, TransactionDispute.Status.APPROVED, 5.00);
+        manager.getDisputes().review(dispute, TransactionDispute.Status.APPROVED, 5.00);
 
         assertThrows(IllegalStateException.class,
-                () -> manager.disputes.review(dispute, TransactionDispute.Status.REJECTED));
+                () -> manager.getDisputes().review(dispute, TransactionDispute.Status.REJECTED));
         assertEquals(TransactionDispute.Status.APPROVED, dispute.getStatus());
         assertEquals(1, manager.getAdminActivityLog().size());
     }
@@ -176,9 +176,9 @@ public class BankTest {
         TransactionDispute rejected = disputeNewDeposit(id, account, 20);
         TransactionDispute pending = disputeNewDeposit(id, account, 30);
 
-        manager.disputes.review(approved, TransactionDispute.Status.APPROVED, 5.00);
-        manager.disputes.review(rejected, TransactionDispute.Status.REJECTED);
-        assertEquals(List.of(pending), manager.disputes.getPendingDisputes());
+        manager.getDisputes().review(approved, TransactionDispute.Status.APPROVED, 5.00);
+        manager.getDisputes().review(rejected, TransactionDispute.Status.REJECTED);
+        assertEquals(List.of(pending), manager.getDisputes().getPendingDisputes());
     }
 
     @Test
@@ -186,11 +186,11 @@ public class BankTest {
         Customer alex = manager.createCustomer("Alex");
         BankAccount account = manager.createAccountForCustomer(alex.getId());
         account.deposit(50.00);
-        assertTrue(manager.loans.getPendingApplications().isEmpty());
+        assertTrue(manager.getLoans().getPendingApplications().isEmpty());
 
-        manager.loans.submit(alex.getId(), account, 300.00);
+        manager.getLoans().submit(alex.getId(), account, 300.00);
 
-        List<LoanApplication> pending = manager.loans.getPendingApplications();
+        List<LoanApplication> pending = manager.getLoans().getPendingApplications();
         assertEquals(1, pending.size());
         LoanApplication application = pending.get(0);
         assertEquals(alex.getId(), application.getCustomerId());
@@ -206,16 +206,16 @@ public class BankTest {
         Customer alex = manager.createCustomer("Alex");
         BankAccount account = manager.createAccountForCustomer(alex.getId());
         account.deposit(50.00);
-        LoanApplication loan = manager.loans.submit(alex.getId(), account, 300.00);
+        LoanApplication loan = manager.getLoans().submit(alex.getId(), account, 300.00);
 
-        manager.loans.approve(loan);
+        manager.getLoans().approve(loan);
 
         assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
         assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
         assertEquals(350.00, account.getBalance(), 0.01);
-        assertTrue(manager.loans.getPendingApplications().isEmpty());
+        assertTrue(manager.getLoans().getPendingApplications().isEmpty());
         assertThrows(IllegalStateException.class, () -> {
-            manager.loans.approve(loan);
+            manager.getLoans().approve(loan);
         });
         assertEquals(350.00, account.getBalance(), 0.01);
     }
@@ -225,15 +225,15 @@ public class BankTest {
         Customer alex = manager.createCustomer("Alex");
         BankAccount account = manager.createAccountForCustomer(alex.getId());
         account.deposit(50.00);
-        LoanApplication loan = manager.loans.submit(alex.getId(), account, 300.00);
-        manager.loans.approve(loan);
+        LoanApplication loan = manager.getLoans().submit(alex.getId(), account, 300.00);
+        manager.getLoans().approve(loan);
 
-        manager.loans.repay(alex.getId(), loan, 100.00);
+        manager.getLoans().repay(alex.getId(), loan, 100.00);
         assertEquals(250.00, account.getBalance(), 0.001);
         assertEquals(200.00, loan.getRemainingPrincipal(), 0.001);
         assertEquals(LoanApplication.Status.APPROVED, loan.getStatus());
 
-        manager.loans.repay(alex.getId(), loan, 200.00);
+        manager.getLoans().repay(alex.getId(), loan, 200.00);
 
         assertEquals(50.00, account.getBalance(), 0.001);
         assertEquals(0.00, loan.getRemainingPrincipal(), 0.001);
@@ -248,10 +248,10 @@ public class BankTest {
         BankAccount otherAccount = manager.createAccountForCustomer(otherAlex.getId());
         account.deposit(50.00);
         otherAccount.deposit(150.00);
-        LoanApplication loan = manager.loans.submit(borrower.getId(), account, 300.00);
-        manager.loans.approve(loan);
+        LoanApplication loan = manager.getLoans().submit(borrower.getId(), account, 300.00);
+        manager.getLoans().approve(loan);
 
-        assertThrows(IllegalArgumentException.class, () -> manager.loans.repay(otherAlex.getId(), loan, 100.00));
+        assertThrows(IllegalArgumentException.class, () -> manager.getLoans().repay(otherAlex.getId(), loan, 100.00));
         assertEquals(350.00, account.getBalance(), 0.001);
         assertEquals(150.00, otherAccount.getBalance(), 0.001);
         assertEquals(300.00, loan.getRemainingPrincipal(), 0.001);
@@ -265,16 +265,16 @@ public class BankTest {
         BankAccount account = manager.createAccountForCustomer(alexId);
         BankAccount secondAccount = manager.createAccountForCustomer(alexId);
         int accountId = account.getAccountId();
-        LoanApplication loan = manager.loans.submit(alexId, account, 300.00);
+        LoanApplication loan = manager.getLoans().submit(alexId, account, 300.00);
 
-        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
-        manager.loans.approve(loan);
-        assertEquals(List.of(loan), manager.loans.getRepayableLoans(alexId, accountId));
-        assertTrue(manager.loans.getRepayableLoans(alexId, secondAccount.getAccountId()).isEmpty());
-        assertTrue(manager.loans.getRepayableLoans(otherAlexId, accountId).isEmpty());
+        assertTrue(manager.getLoans().getRepayableLoans(alexId, accountId).isEmpty());
+        manager.getLoans().approve(loan);
+        assertEquals(List.of(loan), manager.getLoans().getRepayableLoans(alexId, accountId));
+        assertTrue(manager.getLoans().getRepayableLoans(alexId, secondAccount.getAccountId()).isEmpty());
+        assertTrue(manager.getLoans().getRepayableLoans(otherAlexId, accountId).isEmpty());
 
-        manager.loans.repay(alexId, loan, 300.00);
-        assertTrue(manager.loans.getRepayableLoans(alexId, accountId).isEmpty());
+        manager.getLoans().repay(alexId, loan, 300.00);
+        assertTrue(manager.getLoans().getRepayableLoans(alexId, accountId).isEmpty());
     }
 
     @Test
@@ -364,8 +364,9 @@ public class BankTest {
         manager.applyInterest(account, 0.05);
 
         assertEquals(2, manager.getAdminActivityLog().size());
-        assertEquals("Charged a $5.00 fee to Account 1.", manager.getAdminActivityLog().get(0));
-        assertEquals("Paid $5.00 in interest to Account 1.", manager.getAdminActivityLog().get(1));
+        String id = " (Account ID: " + account.getAccountId() + ").";
+        assertEquals("Charged a $5.00 fee to Account 1" + id, manager.getAdminActivityLog().get(0));
+        assertEquals("Paid $5.00 in interest to Account 1" + id, manager.getAdminActivityLog().get(1));
     }
 
     @Test
@@ -559,8 +560,9 @@ public class BankTest {
         manager.unfreezeAccount(account);
 
         assertEquals(2, manager.getAdminActivityLog().size());
-        assertEquals("Froze Account 1.", manager.getAdminActivityLog().get(0));
-        assertEquals("Unfroze Account 1.", manager.getAdminActivityLog().get(1));
+        String id = " (Account ID: " + account.getAccountId() + ").";
+        assertEquals("Froze Account 1" + id, manager.getAdminActivityLog().get(0));
+        assertEquals("Unfroze Account 1" + id, manager.getAdminActivityLog().get(1));
         assertEquals(false, account.isFrozen());
     }
 
@@ -594,7 +596,7 @@ public class BankTest {
         BankAccount account = manager.createAccount();
         account.setAccountName("Savings");
         manager.freezeAccount(account);
-        assertEquals("Froze Savings.", manager.getAdminActivityLog().get(0));
+        assertEquals("Froze Savings (Account ID: " + account.getAccountId() + ").", manager.getAdminActivityLog().get(0));
     }
 
     // Testing total balance across all accounts
@@ -775,7 +777,7 @@ public class BankTest {
         manager.reopenAccount(account);
         assertEquals(false, account.isClosed());
         assertEquals(1, manager.getAdminActivityLog().size());
-        assertEquals("Reopened Account 1.", manager.getAdminActivityLog().get(0));
+        assertEquals("Reopened Account 1 (Account ID: " + account.getAccountId() + ").", manager.getAdminActivityLog().get(0));
     }
 
     @Test
