@@ -236,7 +236,18 @@ public class AccountMenu {
         }
 
         System.out.print("How much would you like to deposit: ");
-        double amount = input.readAmount();
+        double amount;
+        while (true) {
+            try {
+                amount = SplitDeposit.parseAmount(input.readText());
+                break;
+            } catch (NumberFormatException e) {
+                System.out.print("Please enter a valid number: ");
+            } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage() + ". No money was deposited.");
+                return;
+            }
+        }
         System.out.println("Enter a whole-number percentage for each account (0 to skip). They must add up to 100.");
 
         List<BankAccount> chosen = new ArrayList<>();
