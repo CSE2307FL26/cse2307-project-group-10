@@ -16,8 +16,8 @@ public class BatchFeeMenu {
 
     public void run() {
         System.out.print("Enter the fee to charge every open account: ");
-        double fee = input.readAmount();
         try {
+    double fee = readFee();
             BigDecimal total = collector.previewTotalExact(fee);
             List<BankAccount> open = collector.getOpenAccounts();
             if (open.isEmpty()) {
@@ -33,6 +33,17 @@ public class BatchFeeMenu {
             System.out.println(e.getMessage() + ". No fees were collected.");
         }
     }
+
+    private double readFee() {
+    while (true) {
+        try {
+            BigDecimal amount = new BigDecimal(input.readText().trim());
+            return BatchFeeCollector.exactDouble(amount);
+        } catch (NumberFormatException e) {
+            System.out.print("Please enter a valid number: ");
+        }
+    }
+}
 
     private void printPreview(List<BankAccount> open, double fee, BigDecimal total) {
         System.out.println("Balances after the fee:");
