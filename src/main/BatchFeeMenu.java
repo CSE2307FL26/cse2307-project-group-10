@@ -18,7 +18,7 @@ public class BatchFeeMenu {
         System.out.print("Enter the fee to charge every open account: ");
         double fee = input.readAmount();
         try {
-            double total = collector.previewTotal(fee);
+            BigDecimal total = collector.previewTotalExact(fee);
             List<BankAccount> open = collector.getOpenAccounts();
             if (open.isEmpty()) {
                 System.out.println("No open accounts to charge. No fees were collected.");
@@ -27,14 +27,14 @@ public class BatchFeeMenu {
             printPreview(open, fee, total);
             if (confirm()) {
                 int charged = collector.collect(fee);
-                System.out.printf("Collected %s from %d account(s).%n", money(total), charged);
+                System.out.printf("Collected $%.2f from %d account(s).%n", total, charged);
             }
         } catch (IllegalArgumentException e) {
             System.out.println(e.getMessage() + ". No fees were collected.");
         }
     }
 
-    private void printPreview(List<BankAccount> open, double fee, double total) {
+    private void printPreview(List<BankAccount> open, double fee, BigDecimal total) {
         System.out.println("Balances after the fee:");
         for (BankAccount account : open) {
             double after = BigDecimal.valueOf(account.getBalance())
@@ -42,7 +42,7 @@ public class BatchFeeMenu {
             System.out.printf("%s (Account ID: %d): %s -> %s%n", account.getAccountName(),
                     account.getAccountId(), money(account.getBalance()), money(after));
         }
-        System.out.printf("Total fees to collect: %s from %d account(s)%n", money(total), open.size());
+        System.out.printf("Total fees to collect: $%.2f from %d account(s)%n", total, open.size());
     }
 
     private boolean confirm() {
