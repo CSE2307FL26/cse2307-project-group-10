@@ -17,6 +17,7 @@ public class MainMenu {
     private PinMenu pinMenu;
     private AdminMenu adminMenu;
     private final DisputeMenu disputeMenu;
+    private final SplitDepositMenu splitDepositMenu;
 
     public MainMenu() {
         this.bank = new Bank();
@@ -25,6 +26,7 @@ public class MainMenu {
         this.pinMenu = new PinMenu(input, new PinRegistry());
         this.accountMenu = new AccountMenu(input, pinMenu);
         this.disputeMenu = new DisputeMenu(input, bank.disputes);
+        this.splitDepositMenu = new SplitDepositMenu(input);
         this.adminMenu = new AdminMenu(bank, input, accountMenu);
     }
 
@@ -78,7 +80,7 @@ public class MainMenu {
             case 14: accountMenu.repayLoan(bank.loans, currentCustomerId, userAccount); break;
             case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
             case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
-            case 17: accountMenu.performSplitDeposit(bank.getAccountsForCustomer(currentCustomerId)); break;
+            case 17: splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId)); break;
             default: break;
         }
     }
