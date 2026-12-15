@@ -34,16 +34,15 @@ public class BalanceProjection {
         return projected;
     }
 
-    // Interest earned over the projection, computed from the rounded amounts so
-    // that it always
-    // equals projected balance minus current balance on screen.
+    // Interest earned over the projection, computed from the rounded amounts,
+    // so it always equals projected balance minus current balance on screen.
     public double projectInterest(double monthlyRate, int months) {
         double projected = projectBalance(monthlyRate, months);
         return roundToCents(projected - roundToCents(account.getBalance()));
     }
 
-    // Rounds to the nearest cent, half up (1.005 -> 1.01). BigDecimal.valueOf
-    // avoids floating-point error
+    // Rounds to the nearest cent, half up (1.005 -> 1.01).
+    // BigDecimal.valueOf avoids floating-point error.
     private static double roundToCents(double amount) {
         return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }

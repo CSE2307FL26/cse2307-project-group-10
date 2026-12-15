@@ -31,7 +31,8 @@ public class Bank {
         account.applyInterest(rate);
         double interestPaid = account.getBalance() - balanceBefore;
 
-        adminActivity.add(String.format("Paid $%.2f in interest to %s (Account ID: %d).", interestPaid, account.getAccountName(), account.getAccountId()));
+        adminActivity.add(String.format("Paid $%.2f in interest to %s (Account ID: %d).",
+            interestPaid, account.getAccountName(), account.getAccountId()));
     }
 
     public void freezeAccount(BankAccount account) {

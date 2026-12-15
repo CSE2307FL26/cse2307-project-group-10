@@ -13,7 +13,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-// Tests for a single bank account: deposits, withdrawals, transfers, history, freeze, close, projection, savings goal, currency.
+// Tests for a single bank account: deposits, withdrawals, transfers, history,
+// freeze, close, projection, savings goal and foreign currency deposits.
 public class BankAccountTest {
 
     // ==================== Bank account ====================

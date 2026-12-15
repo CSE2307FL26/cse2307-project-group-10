@@ -59,62 +59,26 @@ public class MainMenu {
         System.out.println("17. Split deposit by percentage across accounts");
         System.out.println(EXIT_SELECTION + ". Back to role selection");
     }
-
     public void processInput(int selection) {
         switch (selection) {
-            case 1:
-                performDeposit();
-                break;
-            case 2:
-                displayTransactionHistory();
-                break;
-            case 3:
-                createAdditionalAccount();
-                break;
-            case 4:
-                switchAccount();
-                break;
-            case 5:
-                performWithdrawal();
-                break;
-            case 6:
-                performCheckBalance();
-                break;
-            case 7:
-                performTransfer();
-                break;
-            case 8:
-                performClose();
-                break;
-            case 9:
-                accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId));
-                break;
-            case 10:
-                performProjectBalance();
-                break;
-            case 11:
-                accountMenu.performSavingsGoal(userAccount);
-                break;
-            case 12:
-                accountMenu.performForeignDeposit(userAccount);
-                break;
-            case 13:
-                loanMenu.apply(currentCustomerId, userAccount);
-                break;
-            case 14:
-                loanMenu.repay(currentCustomerId, userAccount);
-                break;
-            case 15:
-                disputeMenu.submit(currentCustomerId, userAccount);
-                break;
-            case 16:
-                disputeMenu.viewForAccount(currentCustomerId, userAccount);
-                break;
-            case 17:
-                splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId));
-                break;
-            default:
-                break;
+            case 1: performDeposit(); break;
+            case 2: displayTransactionHistory(); break;
+            case 3: createAdditionalAccount(); break;
+            case 4: switchAccount(); break;
+            case 5: performWithdrawal(); break;
+            case 6: performCheckBalance(); break;
+            case 7: performTransfer(); break;
+            case 8: performClose(); break;
+            case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
+            case 10: performProjectBalance(); break;
+            case 11: accountMenu.performSavingsGoal(userAccount); break;
+            case 12: accountMenu.performForeignDeposit(userAccount); break;
+            case 13: loanMenu.apply(currentCustomerId, userAccount); break;
+            case 14: loanMenu.repay(currentCustomerId, userAccount); break;
+            case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
+            case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
+            case 17: splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId)); break;
+            default: break;
         }
     }
 
@@ -296,16 +260,17 @@ public class MainMenu {
         while (true) {
             System.out.print("Enter your customer ID (or 0 to go back): ");
             String text = input.readText().trim();
-            if (text.equals("0"))
+            if (text.equals("0")) {
                 return false;
+            }
             try {
                 int id = Integer.parseInt(text);
                 BankAccount account = accountMenu.selectCustomerAccount(bank, id);
-                if (account == null)
-                    return false;
-                currentCustomerId = id;
-                userAccount = account;
-                return true;
+                if (account != null) {
+                    currentCustomerId = id;
+                    userAccount = account;
+                }
+                return account != null;
             } catch (NumberFormatException e) {
                 System.out.println("Please enter a numeric customer ID.");
             } catch (IllegalArgumentException e) {

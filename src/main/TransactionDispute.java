@@ -14,7 +14,8 @@ public class TransactionDispute {
     private final String reason;
     private Status status = Status.PENDING;
 
-    public TransactionDispute(int customerId, int accountId, int transactionNumber, String transactionDescription, String reason){
+    public TransactionDispute(int customerId, int accountId, int transactionNumber,
+        String transactionDescription, String reason) {
         if(transactionNumber < 1){
             throw new IllegalArgumentException("Transaction number must be at least 1.");
         }

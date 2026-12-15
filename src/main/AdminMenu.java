@@ -42,7 +42,8 @@ public class AdminMenu {
             frozenLabel = " (frozen)";
         }
         System.out.println("Admin Menu");
-        System.out.printf("Account: %s (Account ID: %d)%s%n", selectedAccount.getAccountName(), selectedAccount.getAccountId(), frozenLabel);
+        System.out.printf("Account: %s (Account ID: %d)%s%n",
+                selectedAccount.getAccountName(), selectedAccount.getAccountId(), frozenLabel);
     }
 
     private void displayOptions() {
