@@ -1,23 +1,31 @@
 package main;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.ArrayList;
+import java.util.List;
 
 public class BankAccount {
 
+    private static int nextAccountId = 101;
+    private final int accountId;
     private double balance;
     private boolean closed;
     private boolean frozen;
     private String accountName;
+    private WithdrawalLimit withdrawalLimit = WithdrawalLimit.none();
     private final List<String> transactionHistory = new ArrayList<>();
 
     public BankAccount() {
+        this.accountId = nextAccountId++;
         this.balance = 0;
         this.closed = false;
         this.frozen = false;
         this.accountName = "Unnamed Account";
+    }
+
+    public int getAccountId() {
+        return accountId;
     }
 
     public String getAccountName() {
@@ -31,63 +39,61 @@ public class BankAccount {
         accountName = name.trim();
     }
 
-    public void deposit(double amount) {
+    public void deposit(double amount, String... labels) {
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
         if (frozen) {
             throw new IllegalStateException("Account is frozen");
         }
-        if (amount > 0) {
-            this.balance = BigDecimal.valueOf(this.balance)
-                    .add(BigDecimal.valueOf(amount))
-                    .doubleValue();
-            transactionHistory.add("Deposit: +" + amount + ", Balance: " + balance);
-        } else {
-            throw new IllegalArgumentException();
+        if (!Double.isFinite(amount) || amount <= 0
+                || BigDecimal.valueOf(amount).stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Enter a positive amount in whole cents.");
         }
+        BigDecimal total = BigDecimal.valueOf(balance).add(BigDecimal.valueOf(amount));
+        balance = BatchFeeCollector.exactDouble(total);
+        String label = labels.length == 0 ? "Deposit" : labels[0];
+        transactionHistory.add(label + ": +" + amount + ", Balance: " + balance);
     }
 
-    // withdraw based on amount taken in parameter, additional check to ensure
-    // balance is valid
-    public void withdraw(double amount) {
-        if (frozen) {
+    public void withdraw(double amount, String... labels) {
+        if (frozen)
             throw new IllegalStateException("Account is frozen");
-        }
-        if (closed) {
+        if (closed)
             throw new IllegalStateException("Account is closed");
+        if (!Double.isFinite(amount) || amount <= 0
+                || BigDecimal.valueOf(amount).stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Enter a positive amount in whole cents.");
         }
-        if (amount > 0 && amount <= this.balance) {
-            this.balance = BigDecimal.valueOf(this.balance)
-                    .subtract(BigDecimal.valueOf(amount))
-                    .doubleValue();
-            transactionHistory.add("Withdrawal: -" + amount + ", Balance: " + balance);
-        } else {
-            throw new IllegalArgumentException();
+        if (!withdrawalLimit.allows(amount)) {
+            throw new IllegalStateException("Amount is over the withdrawal limit of " + withdrawalLimit.describe());
         }
+        if (amount > balance)
+            throw new IllegalArgumentException("Insufficient funds.");
+        BigDecimal total = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount));
+        balance = BatchFeeCollector.exactDouble(total);
+        String label = labels.length == 0 ? "Withdrawal" : labels[0];
+        transactionHistory.add(label + ": -" + amount + ", Balance: " + balance);
     }
 
     public void transferTo(BankAccount other, double amount) {
-        if (other == null || other == this) {
-            throw new IllegalArgumentException("Invalid transfer");
+        new TransferValidator(this, other, amount).validate();
+
+        BigDecimal transfer = BigDecimal.valueOf(amount);
+        if (transfer.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Transfer amount must be in whole cents.");
         }
 
-        if (this.closed || other.isClosed()) {
-            throw new IllegalArgumentException("Both accounts must be open to transfer money.");
-        }
+        double newSourceBalance = BatchFeeCollector.exactDouble(
+                BigDecimal.valueOf(balance).subtract(transfer));
+        double newTargetBalance = BatchFeeCollector.exactDouble(
+                BigDecimal.valueOf(other.balance).add(transfer));
 
-        if (!Double.isFinite(amount) || amount <= 0 || amount > balance) {
-            throw new IllegalArgumentException("Invalid transfer");
-        }
-
-        if(this.frozen || other.frozen){
-            throw new IllegalStateException("One of the accounts is frozen");
-        }
-
-        balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
-        other.balance = BigDecimal.valueOf(other.balance).add(BigDecimal.valueOf(amount)).doubleValue();
+        balance = newSourceBalance;
+        other.balance = newTargetBalance;
         transactionHistory.add("Transfer out: -" + amount + " to " + other.getAccountName() + ", Balance: " + balance);
-        other.transactionHistory.add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
+        other.transactionHistory
+                .add("Transfer in: +" + amount + " from " + accountName + ", Balance: " + other.balance);
     }
 
     public void close() {
@@ -97,10 +103,21 @@ public class BankAccount {
         if (frozen) {
             throw new IllegalStateException("Account is frozen");
         }
-        if (balance != 0) {
+        if (balance > 0) {
             throw new IllegalStateException("Account still has money");
         }
+        if (balance < 0) {
+            throw new IllegalStateException(
+                    "Account has a negative balance. Please deposit to bring it to $0.00 first");
+        }
         closed = true;
+    }
+
+    public void reopen() {
+        if (!closed) {
+            throw new IllegalStateException("Account is not closed");
+        }
+        closed = false;
     }
 
     public boolean isClosed() {
@@ -124,6 +141,20 @@ public class BankAccount {
         frozen = false;
     }
 
+    public WithdrawalLimit getWithdrawalLimit() {
+        return withdrawalLimit;
+    }
+
+    public void setWithdrawalLimit(WithdrawalLimit limit) {
+        if (closed) {
+            throw new IllegalStateException("Account is closed");
+        }
+        if (limit == null) {
+            throw new IllegalArgumentException("Withdrawal limit is required");
+        }
+        withdrawalLimit = limit;
+    }
+
     public boolean isFrozen() {
         return frozen;
     }
@@ -140,10 +171,17 @@ public class BankAccount {
         if (closed) {
             throw new IllegalStateException("Account is closed");
         }
-        if (amount <= 0) {
-            throw new IllegalArgumentException();
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new IllegalArgumentException("Fee must be more than $0.00");
         }
-        this.balance = BigDecimal.valueOf(balance).subtract(BigDecimal.valueOf(amount)).doubleValue();
+        BigDecimal fee = BigDecimal.valueOf(amount);
+        if (fee.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Fee must be in whole cents");
+        }
+        BigDecimal after = BigDecimal.valueOf(balance).subtract(fee);
+        balance = BatchFeeCollector.exactDouble(after);
+
+        transactionHistory.add("Fee collected: -" + amount + ", Balance: " + balance);
     }
 
     public double calculateInterest(double rate) {
@@ -161,33 +199,13 @@ public class BankAccount {
         if (balance < 0) {
             throw new IllegalStateException("Account balance is negative");
         }
+        double interestPaid = calculateInterest(rate);
+        this.balance = BigDecimal.valueOf(balance)
+                .add(BigDecimal.valueOf(interestPaid))
+                .doubleValue();
 
-        this.balance += calculateInterest(rate);
-    }
-
-    //Shows what the balance would be after compounding monthlyRate for the given months.
-    //Read-only: does not change the balance or transaction history.
-    public double projectBalance(double monthlyRate, int months) {
-        if (closed) {
-            throw new IllegalStateException("Account is closed");
+        if (interestPaid > 0) {
+            transactionHistory.add("Interest added: +" + interestPaid + ", Balance: " + balance);
         }
-        if (monthlyRate < 0 || !Double.isFinite(monthlyRate) || months < 0) {
-            throw new IllegalArgumentException("Invalid projection");
-        }
-        if (balance < 0) {
-            throw new IllegalStateException("Account balance is negative");
-        }
-        return roundToCents(balance * Math.pow(1 + monthlyRate, months));
-    }
-
-    //Interest earned over the projection, computed from the rounded amounts so that it always equals projected balance minus current balance on screen.
-    public double projectInterest(double monthlyRate, int months) {
-        double projected = projectBalance(monthlyRate, months);
-        return roundToCents(projected - roundToCents(balance));
-    }
-
-    //Rounds to the nearest cent, half up (1.005 -> 1.01). BigDecimal.valueOf avoids floating-point error
-    private static double roundToCents(double amount) {
-        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 }

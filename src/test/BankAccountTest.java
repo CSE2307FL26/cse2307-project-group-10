@@ -1,14 +1,23 @@
 package test;
 
+import main.BalanceProjection;
 import main.BankAccount;
+import main.Currency;
+import main.SavingsGoal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+// Tests for a single bank account: deposits, withdrawals, transfers, history,
+// freeze, close, projection, savings goal and foreign currency deposits.
 public class BankAccountTest {
+
+    // ==================== Bank account ====================
 
     @Test
     public void testDeposit() {
@@ -58,6 +67,14 @@ public class BankAccountTest {
         assertEquals(105, testAccount.getBalance(), 0.01);
     }
 
+    @Test
+    public void testWithdrawFullBalanceAfterInterest(){
+        BankAccount testAccount = new BankAccount();
+        testAccount.deposit(3.30);
+        testAccount.applyInterest(0.05);
+        testAccount.withdraw(3.47); 
+        assertEquals(0.0, testAccount.getBalance());
+    }
     @Test
     public void testNegativeInterest() {
         BankAccount testAccount = new BankAccount();
@@ -130,6 +147,22 @@ public class BankAccountTest {
         assertEquals(2, testAccount.getTransactionHistory().size());
         assertEquals("Deposit: +100.0, Balance: 100.0", testAccount.getTransactionHistory().get(0));
         assertEquals("Deposit: +50.0, Balance: 150.0", testAccount.getTransactionHistory().get(1));
+    }
+
+    @Test
+    public void testTransactionHistoryRecordsDepositFeeAndInterest(){
+        BankAccount account = new BankAccount();
+
+        account.deposit(100);
+        account.collectFee(5);
+        account.applyInterest(0.10);
+
+        assertEquals(List.of(
+                "Deposit: +100.0, Balance: 100.0",
+                "Fee collected: -5.0, Balance: 95.0",
+                "Interest added: +9.5, Balance: 104.5"
+        ), account.getTransactionHistory());
+        assertEquals(104.5, account.getBalance(), 0.01);
     }
 
     @Test
@@ -430,15 +463,15 @@ public class BankAccountTest {
     public void testProjectBalanceOneMonth() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertEquals(105, account.projectBalance(0.05, 1), 0.01);
+        assertEquals(105, new BalanceProjection(account).projectBalance(0.05, 1), 0.01);
     }
 
     @Test
     public void testProjectBalanceCompoundsMonthly() {
         BankAccount account = new BankAccount();
         account.deposit(1000);
-        //1000 * 1.01^12 = 1126.83
-        assertEquals(1126.83, account.projectBalance(0.01, 12), 0.01);
+         // Round each monthly interest payment to the nearest cent.
+        assertEquals(1126.84, new BalanceProjection(account).projectBalance(0.01, 12), 0.001);
     }
 
     @Test
@@ -452,34 +485,34 @@ public class BankAccountTest {
         applied.applyInterest(0.02);
         applied.applyInterest(0.02);
 
-        assertEquals(applied.getBalance(), projected.projectBalance(0.02, 3), 0.01);
+        assertEquals(applied.getBalance(), new BalanceProjection(projected).projectBalance(0.02, 3), 0.01);
     }
 
     @Test
     public void testProjectBalanceZeroMonths() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertEquals(100, account.projectBalance(0.05, 0), 0.01);
+        assertEquals(100, new BalanceProjection(account).projectBalance(0.05, 0), 0.01);
     }
 
     @Test
     public void testProjectBalanceZeroRate() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertEquals(100, account.projectBalance(0, 12), 0.01);
+        assertEquals(100, new BalanceProjection(account).projectBalance(0, 12), 0.01);
     }
 
     @Test
     public void testProjectBalanceZeroBalance() {
         BankAccount account = new BankAccount();
-        assertEquals(0, account.projectBalance(0.05, 12), 0.01);
+        assertEquals(0, new BalanceProjection(account).projectBalance(0.05, 12), 0.01);
     }
 
     @Test
     public void testProjectBalanceDoesNotChangeAccount() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        account.projectBalance(0.05, 12);
+        new BalanceProjection(account).projectBalance(0.05, 12);
         assertEquals(100, account.getBalance(), 0.01);
         assertEquals(1, account.getTransactionHistory().size());
     }
@@ -568,14 +601,14 @@ public class BankAccountTest {
     public void testProjectBalanceNegativeMonths() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> account.projectBalance(0.05, -1));
+        assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectBalance(0.05, -1));
     }
 
     @Test
     public void testProjectBalanceNegativeRate() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> account.projectBalance(-0.05, 12));
+        assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectBalance(-0.05, 12));
     }
 
     @Test
@@ -583,9 +616,9 @@ public class BankAccountTest {
         BankAccount account = new BankAccount();
         account.deposit(100);
         assertThrows(IllegalArgumentException.class,
-            () -> account.projectBalance(Double.NaN, 12));
+            () -> new BalanceProjection(account).projectBalance(Double.NaN, 12));
         assertThrows(IllegalArgumentException.class,
-            () -> account.projectBalance(Double.POSITIVE_INFINITY, 12));
+            () -> new BalanceProjection(account).projectBalance(Double.POSITIVE_INFINITY, 12));
     }
 
     @Test
@@ -593,14 +626,14 @@ public class BankAccountTest {
         BankAccount account = new BankAccount();
         account.deposit(20);
         account.collectFee(30);   // balance is now -10
-        assertThrows(IllegalStateException.class, () -> account.projectBalance(0.05, 12));
+        assertThrows(IllegalStateException.class, () -> new BalanceProjection(account).projectBalance(0.05, 12));
     }
 
     @Test
     public void testProjectBalanceClosedAccount() {
         BankAccount account = new BankAccount();
         account.close();
-        assertThrows(IllegalStateException.class, () -> account.projectBalance(0.05, 12));
+        assertThrows(IllegalStateException.class, () -> new BalanceProjection(account).projectBalance(0.05, 12));
     }
 
     @Test
@@ -608,15 +641,15 @@ public class BankAccountTest {
         BankAccount account = new BankAccount();
         account.deposit(1.00);
         //1.00 * 1.005 = 1.005, which rounds half up to 1.01
-        assertEquals(1.01, account.projectBalance(0.005, 1), 0.001);
+        assertEquals(1.01, new BalanceProjection(account).projectBalance(0.005, 1), 0.001);
     }
 
     @Test
     public void testProjectedInterestMatchesDisplayedBalances() {
         BankAccount account = new BankAccount();
         account.deposit(1.00);
-        double projected = account.projectBalance(0.005, 1);
-        double interest = account.projectInterest(0.005, 1);
+        double projected = new BalanceProjection(account).projectBalance(0.005, 1);
+        double interest = new BalanceProjection(account).projectInterest(0.005, 1);
         //$1.01 projected - $1.00 current must show $0.01 interest, not $0.00
         assertEquals(0.01, interest, 0.001);
         assertEquals(projected - account.getBalance(), interest, 0.001);
@@ -626,21 +659,209 @@ public class BankAccountTest {
     public void testProjectedInterestCompounds() {
         BankAccount account = new BankAccount();
         account.deposit(1000);
-        assertEquals(126.83, account.projectInterest(0.01, 12), 0.001);
+        assertEquals(126.84, new BalanceProjection(account).projectInterest(0.01, 12), 0.001);
     }
 
     @Test
     public void testProjectedInterestZeroMonths() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertEquals(0, account.projectInterest(0.05, 0), 0.001);
+        assertEquals(0, new BalanceProjection(account).projectInterest(0.05, 0), 0.001);
     }
 
     @Test
     public void testProjectedInterestRejectsInvalidInput() {
         BankAccount account = new BankAccount();
         account.deposit(100);
-        assertThrows(IllegalArgumentException.class, () -> account.projectInterest(-0.05, 12));
-        assertThrows(IllegalArgumentException.class, () -> account.projectInterest(0.05, -1));
+        assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectInterest(-0.05, 12));
+        assertThrows(IllegalArgumentException.class, () -> new BalanceProjection(account).projectInterest(0.05, -1));
+    }
+
+    //Testing savings goals
+    @Test
+    public void testSavingsGoalStoresTarget() {
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(500, goal.getTarget(), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalAmountRemaining() {
+        BankAccount account = new BankAccount();
+        account.deposit(200);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(300, goal.getAmountRemaining(account), 0.01);
+        assertEquals(false, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalUpdatesAfterDeposit() {
+        BankAccount account = new BankAccount();
+        SavingsGoal goal = new SavingsGoal(100);
+        account.deposit(40);
+        assertEquals(60, goal.getAmountRemaining(account), 0.01);
+        account.deposit(25);
+        assertEquals(35, goal.getAmountRemaining(account), 0.01);
+    }
+
+    @Test
+    public void testSavingsGoalReachedExactly() {
+        BankAccount account = new BankAccount();
+        account.deposit(500);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(0, goal.getAmountRemaining(account), 0.01);
+        assertEquals(true, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalPastTarget() {
+        BankAccount account = new BankAccount();
+        account.deposit(750);
+        SavingsGoal goal = new SavingsGoal(500);
+        assertEquals(0, goal.getAmountRemaining(account), 0.01);
+        assertEquals(true, goal.isReached(account));
+    }
+
+    @Test
+    public void testSavingsGoalWithDecimals() {
+        BankAccount account = new BankAccount();
+        account.deposit(50.05);
+        SavingsGoal goal = new SavingsGoal(100.10);
+        assertEquals(50.05, goal.getAmountRemaining(account), 0.001);
+    }
+
+    @Test
+    public void testSavingsGoalRejectsZeroAndNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(0));
+        assertThrows(IllegalArgumentException.class, () -> new SavingsGoal(-50));
+    }
+
+    //Testing reopening closed accounts
+    @Test
+    public void testReopenClosedAccount() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        assertEquals(false, account.isClosed());
+    }
+
+    @Test
+    public void testReopenedAccountAcceptsDeposits() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        account.deposit(50);
+        assertEquals(50, account.getBalance(), 0.01);
+    }
+
+    @Test
+    public void testReopenOpenAccountIsRejected() {
+        BankAccount account = new BankAccount();
+        assertThrows(IllegalStateException.class, () -> account.reopen());
+        assertEquals(false, account.isClosed());
+    }
+
+    @Test
+    public void testReopenTwiceIsRejected() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        assertThrows(IllegalStateException.class, () -> account.reopen());
+    }
+
+    @Test
+    public void testReopenedAccountCanBeClosedAgain() {
+        BankAccount account = new BankAccount();
+        account.close();
+        account.reopen();
+        account.close();
+        assertEquals(true, account.isClosed());
+    }
+
+    // ==================== Foreign currency deposits ====================
+
+    @Test
+    public void testFiveCurrenciesOffered() {
+        assertEquals(5, Currency.values().length);
+    }
+
+    @Test
+    public void testEuroToUsd() {
+        assertEquals(108.00, Currency.EUR.toUsd(100), 0.001);
+    }
+
+    @Test
+    public void testPoundToUsd() {
+        assertEquals(127.00, Currency.GBP.toUsd(100), 0.001);
+    }
+
+    @Test
+    public void testYenToUsd() {
+        assertEquals(6.70, Currency.JPY.toUsd(1000), 0.001);
+    }
+
+    @Test
+    public void testYuanToUsd() {
+        assertEquals(14.00, Currency.CNY.toUsd(100), 0.001);
+    }
+
+    @Test
+    public void testAustralianDollarToUsd() {
+        assertEquals(66.00, Currency.AUD.toUsd(100), 0.001);
+    }
+
+    @Test
+    public void testConversionRoundsHalfUpToCent() {
+        // 0.5 EUR * 1.08 = 0.54 exactly; 12.345 EUR * 1.08 = 13.3326 -> 13.33
+        assertEquals(0.54, Currency.EUR.toUsd(0.5), 0.0001);
+        assertEquals(13.33, Currency.EUR.toUsd(12.345), 0.0001);
+        // 75 JPY * 0.0067 = 0.5025 -> 0.50
+        assertEquals(0.50, Currency.JPY.toUsd(75), 0.0001);
+    }
+
+    @Test
+    public void testDecimalConversionIsExact() {
+        // 0.1 + 0.2 style errors must not appear: 10.10 EUR * 1.08 = 10.908 -> 10.91
+        assertEquals(10.91, Currency.EUR.toUsd(10.10));
+    }
+
+    @Test
+    public void testZeroAndNegativeAmountsAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> Currency.EUR.toUsd(0));
+        assertThrows(IllegalArgumentException.class, () -> Currency.EUR.toUsd(-50));
+    }
+
+    @Test
+    public void testNonNumberAmountsAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> Currency.GBP.toUsd(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> Currency.GBP.toUsd(Double.POSITIVE_INFINITY));
+    }
+
+    @Test
+    public void testAmountTooSmallToConvertIsRejected() {
+        // 0.5 JPY * 0.0067 = 0.00335 -> rounds to $0.00
+        assertThrows(IllegalArgumentException.class, () -> Currency.JPY.toUsd(0.5));
+    }
+
+    @Test
+    public void testDescribeRate() {
+        assertEquals("1 EUR = $1.08", Currency.EUR.describeRate());
+        assertEquals("1 JPY = $0.0067", Currency.JPY.describeRate());
+    }
+
+    @Test
+    public void testConvertedDepositUpdatesBalanceAndHistory() {
+        BankAccount account = new BankAccount();
+        account.deposit(Currency.EUR.toUsd(100));
+        assertEquals(108.00, account.getBalance(), 0.001);
+        assertEquals("Deposit: +108.0, Balance: 108.0", account.getTransactionHistory().get(0));
+    }
+
+    @Test
+    public void testConvertedDepositIntoClosedAccountIsRejected() {
+        BankAccount account = new BankAccount();
+        account.close();
+        double dollars = Currency.GBP.toUsd(10);
+        assertThrows(IllegalStateException.class, () -> account.deposit(dollars));
+        assertEquals(0, account.getBalance(), 0.001);
     }
 }
