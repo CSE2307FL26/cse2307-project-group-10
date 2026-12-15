@@ -469,8 +469,8 @@ public class BankAccountTest {
     public void testProjectBalanceCompoundsMonthly() {
         BankAccount account = new BankAccount();
         account.deposit(1000);
-        //1000 * 1.01^12 = 1126.83
-        assertEquals(1126.83, new BalanceProjection(account).projectBalance(0.01, 12), 0.01);
+         // Round each monthly interest payment to the nearest cent.
+        assertEquals(1126.84, new BalanceProjection(account).projectBalance(0.01, 12), 0.001);
     }
 
     @Test
@@ -658,7 +658,7 @@ public class BankAccountTest {
     public void testProjectedInterestCompounds() {
         BankAccount account = new BankAccount();
         account.deposit(1000);
-        assertEquals(126.83, new BalanceProjection(account).projectInterest(0.01, 12), 0.001);
+        assertEquals(126.84, new BalanceProjection(account).projectInterest(0.01, 12), 0.001);
     }
 
     @Test

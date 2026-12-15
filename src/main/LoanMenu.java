@@ -72,29 +72,33 @@ public class LoanMenu {
         }
         LoanApplication selected = chooseOrBack(pending, "Back to Admin Menu");
         if (selected != null) {
-            approveSelectedLoan(selected);
+            reviewSelectedLoan(selected);
         }
     }
 
-    private void approveSelectedLoan(LoanApplication loan) {
-        System.out.printf("Approve $%.2f for customer ID %d, account ID %d?%n",
+    private void reviewSelectedLoan(LoanApplication loan) {
+        System.out.printf("Review $%.2f for customer ID %d, account ID %d%n",
                 loan.getAmount(), loan.getCustomerId(), loan.getAccountId());
-        System.out.println("1. Confirm payment");
-        System.out.println("2. Cancel");
-        if (input.readSelection(2) == 2) {
-            System.out.println("Payment cancelled");
-            return;
-        }
+        System.out.printf("1. Confirm payment%n2. Cancel%n3. Reject application%n");
+        int choice = input.readSelection(3);
         try {
-            loans.approve(loan);
-            System.out.printf("Loan approved. $%.2f paid to account ID %d.%n",
-                    loan.getAmount(), loan.getAccountId());
+            if (choice == 1) {
+                loans.approve(loan);
+                System.out.printf("Loan approved. $%.2f paid to account ID %d.%n",
+                        loan.getAmount(), loan.getAccountId());
+            } else if (choice == 3) {
+                loans.reject(loan);
+                System.out.println("Loan application rejected.");
+            } else {
+                System.out.println("Review cancelled. Application is still pending.");
+            }
         } catch (IllegalArgumentException | IllegalStateException e) {
-            System.out.println(e.getMessage() + ". Loan was not approved.");
+            System.out.println(e.getMessage());
         }
     }
 
-    // Shows a "Back" option after the listed loans; returns the chosen loan, or null for Back.
+    // Shows a "Back" option after the listed loans; returns the chosen loan, or
+    // null for Back.
     private LoanApplication chooseOrBack(List<LoanApplication> options, String backLabel) {
         int back = options.size() + 1;
         System.out.println(back + ". " + backLabel);

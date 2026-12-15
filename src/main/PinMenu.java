@@ -27,6 +27,10 @@ public class PinMenu {
             unlockedAccounts.add(account);
             return true;
         }
+        return unlockWithPin(account);
+    }
+
+    private boolean unlockWithPin(BankAccount account){
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             System.out.printf("Enter the 4-digit PIN for %s (Account ID: %d): ",
                     account.getAccountName(), account.getAccountId());
@@ -61,7 +65,9 @@ public class PinMenu {
             }
         }
     }
-
+    boolean isUnlocked(BankAccount account){
+        return unlockedAccounts.contains(account);
+    }
     // Called when a new customer session starts, so every account must be unlocked again.
     public void lockAll() {
         unlockedAccounts.clear();

@@ -234,6 +234,36 @@ public class BankTest {
     }
 
     @Test
+    public void testRejectedLoanDoesNotDisburseFunds() {
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        LoanApplication loan = manager.getLoans().submit(alex.getId(), account, 300.00);
+
+        manager.getLoans().reject(loan);
+
+        assertEquals(LoanApplication.Status.REJECTED, loan.getStatus());
+        assertTrue(manager.getLoans().getPendingApplications().isEmpty());
+        assertEquals(0.00, loan.getRemainingPrincipal(), 0.001);
+        assertEquals(0.00, account.getBalance(), 0.001);
+        assertTrue(account.getTransactionHistory().isEmpty());
+    }
+
+    @Test
+    public void testLoanRejectionIsLoggedOnce(){
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        LoanApplication loan = manager.getLoans().submit(alex.getId(), account, 300.00);
+        String expected = "Rejected a $300.00 loan for " + account.getAccountName()
+            + " (Account ID: " + account.getAccountId() + ").";
+
+        manager.getLoans().reject(loan);
+        assertEquals(List.of(expected), manager.getAdminActivityLog());
+
+        assertThrows(IllegalStateException.class, () -> manager.getLoans().reject(loan));
+        assertEquals(List.of(expected), manager.getAdminActivityLog());
+    }
+
+    @Test
     public void testCustomerRepaysLoanInTwoInstallments() {
         Customer alex = manager.createCustomer("Alex");
         BankAccount account = manager.createAccountForCustomer(alex.getId());
@@ -609,7 +639,8 @@ public class BankTest {
         BankAccount account = manager.createAccount();
         account.setAccountName("Savings");
         manager.freezeAccount(account);
-        assertEquals("Froze Savings (Account ID: " + account.getAccountId() + ").", manager.getAdminActivityLog().get(0));
+        assertEquals("Froze Savings (Account ID: " + account.getAccountId() + ").",
+                manager.getAdminActivityLog().get(0));
     }
 
     // Testing total balance across all accounts
@@ -790,7 +821,8 @@ public class BankTest {
         manager.reopenAccount(account);
         assertEquals(false, account.isClosed());
         assertEquals(1, manager.getAdminActivityLog().size());
-        assertEquals("Reopened Account 1 (Account ID: " + account.getAccountId() + ").", manager.getAdminActivityLog().get(0));
+        assertEquals("Reopened Account 1 (Account ID: " + account.getAccountId() + ").",
+                manager.getAdminActivityLog().get(0));
     }
 
     @Test
