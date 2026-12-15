@@ -202,6 +202,19 @@ public class BankTest {
     }
 
     @Test
+    public void testLoanApprovalIsLoggedOnce() {
+        Customer alex = manager.createCustomer("Alex");
+        BankAccount account = manager.createAccountForCustomer(alex.getId());
+        LoanApplication loan = manager.getLoans().submit(alex.getId(), account, 300.00);
+
+        manager.getLoans().approve(loan);
+        assertThrows(IllegalStateException.class, () -> manager.getLoans().approve(loan));
+
+        assertEquals(List.of("Approved a $300.00 loan for Account 1 (Account ID: " + account.getAccountId() + ")."),
+                manager.getAdminActivityLog());
+    }
+
+    @Test
     public void testLoanApprovalPaysOnce() {
         Customer alex = manager.createCustomer("Alex");
         BankAccount account = manager.createAccountForCustomer(alex.getId());

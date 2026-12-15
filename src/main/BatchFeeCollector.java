@@ -3,25 +3,28 @@ package main;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
-// Charges one fee to every open account at once (frozen accounts included, closed accounts skipped).
-// Shares Bank's account list and admin log, the same way TransferRecipients shares Bank's account owners.
+// Charges one fee to every open customer account at once (frozen accounts included,
+// closed accounts and accounts not linked to a customer skipped).
 public class BatchFeeCollector {
 
     private static final BigDecimal LARGEST_AMOUNT = BigDecimal.valueOf(Double.MAX_VALUE);
 
     private final List<BankAccount> accounts;
+    private final Set<BankAccount> linkedAccounts;
     private final List<String> adminLog;
 
-    public BatchFeeCollector(List<BankAccount> accounts, List<String> adminLog) {
+    public BatchFeeCollector(List<BankAccount> accounts, Set<BankAccount> linkedAccounts, List<String> adminLog) {
         this.accounts = accounts;
+        this.linkedAccounts = linkedAccounts;
         this.adminLog = adminLog;
     }
 
     public List<BankAccount> getOpenAccounts() {
         List<BankAccount> open = new ArrayList<>();
         for (BankAccount account : accounts) {
-            if (!account.isClosed()) {
+            if (!account.isClosed() && linkedAccounts.contains(account)) {
                 open.add(account);
             }
         }

@@ -7,9 +7,11 @@ import java.util.Map;
 public class LoanRegister {
     private final Map<BankAccount, Customer> accountOwners;
     private final List<LoanApplication> applications = new ArrayList<>();
+    private final List<String> adminActivity;
 
-    LoanRegister(Map<BankAccount, Customer> accountOwners){
+    LoanRegister(Map<BankAccount, Customer> accountOwners, List<String> adminActivity) {
         this.accountOwners = accountOwners;
+        this.adminActivity = adminActivity;
     }
 
     public LoanApplication submit(int customerId, BankAccount account, double amount){
@@ -48,6 +50,8 @@ public class LoanRegister {
     public void approve(LoanApplication application){
         BankAccount account = findLoanAccount(application);
         application.approveAndDisburse(account);
+        adminActivity.add(String.format("Approved a $%.2f loan for %s (Account ID: %d).",
+        application.getAmount(), account.getAccountName(), account.getAccountId()));
     }
 
     public void repay(int customerId, LoanApplication application, double paymentAmount){

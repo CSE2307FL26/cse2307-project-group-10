@@ -15,13 +15,13 @@ public class BatchFeeMenu {
     }
 
     public void run() {
-        System.out.print("Enter the fee to charge every open account: ");
+        System.out.print("Enter the fee to charge every open customer account: ");
         try {
     double fee = readFee();
             BigDecimal total = collector.previewTotalExact(fee);
             List<BankAccount> open = collector.getOpenAccounts();
             if (open.isEmpty()) {
-                System.out.println("No open accounts to charge. No fees were collected.");
+                System.out.println("No open customer accounts to charge. No fees were collected.");
                 return;
             }
             printPreview(open, fee, total);
