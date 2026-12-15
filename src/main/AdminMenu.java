@@ -84,7 +84,6 @@ public class AdminMenu {
             case 14: loanMenu.reviewPending(); break;
             case 15: disputeMenu.reviewPending(); break;
             case 16: batchFeeMenu.run(); break;  
-            default: break;
         }
     }
   

@@ -62,24 +62,59 @@ public class MainMenu {
 
     public void processInput(int selection) {
         switch (selection) {
-            case 1: performDeposit(); break;
-            case 2: displayTransactionHistory(); break;
-            case 3: createAdditionalAccount(); break;
-            case 4: switchAccount(); break;
-            case 5: performWithdrawal(); break;
-            case 6: performCheckBalance(); break;
-            case 7: performTransfer(); break;
-            case 8: performClose(); break;
-            case 9: accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId)); break;
-            case 10: performProjectBalance(); break;
-            case 11: accountMenu.performSavingsGoal(userAccount); break;
-            case 12: accountMenu.performForeignDeposit(userAccount); break;
-            case 13: loanMenu.apply(currentCustomerId, userAccount); break;
-            case 14: loanMenu.repay(currentCustomerId, userAccount); break;
-            case 15: disputeMenu.submit(currentCustomerId, userAccount); break;
-            case 16: disputeMenu.viewForAccount(currentCustomerId, userAccount); break;
-            case 17: splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId)); break;
-            default: break;
+            case 1:
+                performDeposit();
+                break;
+            case 2:
+                displayTransactionHistory();
+                break;
+            case 3:
+                createAdditionalAccount();
+                break;
+            case 4:
+                switchAccount();
+                break;
+            case 5:
+                performWithdrawal();
+                break;
+            case 6:
+                performCheckBalance();
+                break;
+            case 7:
+                performTransfer();
+                break;
+            case 8:
+                performClose();
+                break;
+            case 9:
+                accountMenu.performRename(bank.getAccountsForCustomer(currentCustomerId));
+                break;
+            case 10:
+                performProjectBalance();
+                break;
+            case 11:
+                accountMenu.performSavingsGoal(userAccount);
+                break;
+            case 12:
+                accountMenu.performForeignDeposit(userAccount);
+                break;
+            case 13:
+                loanMenu.apply(currentCustomerId, userAccount);
+                break;
+            case 14:
+                loanMenu.repay(currentCustomerId, userAccount);
+                break;
+            case 15:
+                disputeMenu.submit(currentCustomerId, userAccount);
+                break;
+            case 16:
+                disputeMenu.viewForAccount(currentCustomerId, userAccount);
+                break;
+            case 17:
+                splitDepositMenu.run(bank.getAccountsForCustomer(currentCustomerId));
+                break;
+            default:
+                break;
         }
     }
 
@@ -103,7 +138,7 @@ public class MainMenu {
             userAccount.withdraw(withdrawAmount);
             System.out.println("Withdrawal complete");
         } catch (IllegalArgumentException e) {
-            System.out.println("You don't have the available funds to make a withdrawal.");
+            System.out.println(e.getMessage());
         } catch (IllegalStateException e) {
             System.out.println(e.getMessage() + ". No money was withdrawn.");
         }
@@ -132,15 +167,21 @@ public class MainMenu {
     public void performCheckBalance() {
         List<BankAccount> accounts = bank.getAccountsForCustomer(currentCustomerId);
         BigDecimal total = BigDecimal.ZERO;
+        String totalLabel = "Total balance";
 
         for (int i = 0; i < accounts.size(); i++) {
             BankAccount account = accounts.get(i);
+            if (!pinMenu.isUnlocked(account)) {
+                System.out.printf("%d. %s: (locked)%n", i + 1, account.getAccountName());
+                totalLabel = "Total for unlocked accounts";
+                continue;
+            }
             double balance = account.getBalance();
             System.out.printf("%d. %s: $%.2f%n", i + 1, account.getAccountName(), balance);
             total = total.add(BigDecimal.valueOf(balance));
         }
 
-        System.out.printf("Total balance: $%.2f%n", total);
+        System.out.printf("%s: $%.2f%n", totalLabel, total);
     }
 
     public void displayTransactionHistory() {
@@ -170,13 +211,13 @@ public class MainMenu {
     }
 
     public void performClose() {
-        for(LoanApplication loan : bank.getLoans().getPendingApplications()){
-            if(loan.getAccountId() == userAccount.getAccountId()){
+        for (LoanApplication loan : bank.getLoans().getPendingApplications()) {
+            if (loan.getAccountId() == userAccount.getAccountId()) {
                 System.out.println("This account has a pending loan application and cannot be closed");
                 return;
             }
         }
-        if(!bank.getLoans().getRepayableLoans(currentCustomerId, userAccount.getAccountId()).isEmpty()){
+        if (!bank.getLoans().getRepayableLoans(currentCustomerId, userAccount.getAccountId()).isEmpty()) {
             System.out.println("Please repay all outstanding loans before closing this account");
             return;
         }
@@ -190,15 +231,15 @@ public class MainMenu {
 
     public void performProjectBalance() {
         System.out.print("Enter the monthly interest rate as a percent (e.g. 1 for 1%): ");
-        double ratePercent = input.readAmount();
-        if (ratePercent < 0) {
+        double monthlyRate = input.readRate();
+        if (monthlyRate < 0) {
             System.out.println("Invalid interest rate. No projection was made.");
             return;
         }
         System.out.print("Enter the number of months to project: ");
         int months = input.readMonths();
         try {
-            printProjection(ratePercent / 100, months);
+            printProjection(monthlyRate, months);
         } catch (IllegalArgumentException e) {
             System.out.println("Invalid interest rate. No projection was made.");
         } catch (IllegalStateException e) {
@@ -255,11 +296,13 @@ public class MainMenu {
         while (true) {
             System.out.print("Enter your customer ID (or 0 to go back): ");
             String text = input.readText().trim();
-            if (text.equals("0")) return false;
+            if (text.equals("0"))
+                return false;
             try {
                 int id = Integer.parseInt(text);
                 BankAccount account = accountMenu.selectCustomerAccount(bank, id);
-                if (account == null) return false;
+                if (account == null)
+                    return false;
                 currentCustomerId = id;
                 userAccount = account;
                 return true;

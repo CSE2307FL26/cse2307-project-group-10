@@ -18,16 +18,19 @@ public class AccountMenu {
 
     public void printAccounts(Bank bank) {
         for (int i = 0; i < bank.getAccountCount(); i++) {
-            BankAccount account = bank.getAccount(i);
-            String status = "";
-            if (account.isClosed()) {
-                status = " (closed)";
-            } else if (account.isFrozen()) {
-                status = " (frozen)";
-            }
-            System.out.printf("%d. %s (Account ID: %d)%s%n",
-                    i + 1, account.getAccountName(), account.getAccountId(), status);
+            printAccount(i + 1, bank.getAccount(i));
         }
+    }
+
+    private void printAccount(int number, BankAccount account) {
+        String status = "";
+        if (account.isClosed()) {
+            status = " (closed)";
+        } else if (account.isFrozen()) {
+            status = " (frozen)";
+        }
+        System.out.printf("%d. %s (Account ID: %d)%s%n",
+                number, account.getAccountName(), account.getAccountId(), status);
     }
 
     public BankAccount chooseAccount(Bank bank, String prompt) {
@@ -36,6 +39,7 @@ public class AccountMenu {
         int selection = input.readSelection(bank.getAccountCount());
         return bank.getAccount(selection - 1);
     }
+
     public BankAccount selectCustomerAccount(Bank bank, int customerId) {
         List<BankAccount> accounts = bank.getAccountsForCustomer(customerId);
         BankAccount account;
@@ -57,14 +61,14 @@ public class AccountMenu {
 
         System.out.println(prompt);
         for (int i = 0; i < accounts.size(); i++) {
-            BankAccount account = accounts.get(i);
-            System.out.printf("%d. %s (Account ID: %d)%n",
-                    i + 1, account.getAccountName(), account.getAccountId());
+            printAccount(i + 1, accounts.get(i));
         }
         int choice = input.readSelection(accounts.size());
         return accounts.get(choice - 1);
     }
-    // Picks one of the customer's accounts to send money from. Returns null if there is none or the PIN fails.
+
+    // Picks one of the customer's accounts to send money from. Returns null if
+    // there is none or the PIN fails.
     BankAccount chooseTransferSource(Bank bank, int customerId) {
         List<BankAccount> ownedAccounts = bank.getAccountsForCustomer(customerId);
         if (ownedAccounts.isEmpty()) {
@@ -77,6 +81,7 @@ public class AccountMenu {
         }
         return source;
     }
+
     BankAccount chooseTransferDestination(Bank bank, int customerId, BankAccount source) {
         System.out.println("1. Transfer between my accounts");
         System.out.println("2. Send to another customer");

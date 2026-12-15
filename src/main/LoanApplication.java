@@ -61,6 +61,13 @@ public class LoanApplication {
         status = Status.APPROVED;
     }
 
+    void reject(){
+        if(status != Status.PENDING){
+            throw new IllegalStateException("Only pending loans can be rejected");
+        }
+        status = Status.REJECTED;
+    }
+
     private void requireLoanAccount(BankAccount account){
         if(account == null || account.getAccountId() != accountId){
             throw new IllegalArgumentException("Account does not match this loan application");
